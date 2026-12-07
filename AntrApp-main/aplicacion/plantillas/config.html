@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+
+{% block titulo %}Configuración{% endblock %}
+{% block encabezado %}Configuración{% endblock %}
+{% block subtitulo %}Identidad del profesional, logo en PDF, respaldo local y licencia{% endblock %}
+
+{% block contenido %}
+<div class="dos-columnas angostas">
+  <form id="formulario-config" class="formulario">
+    <section class="grupo">
+      <h2>Datos del profesional y reportes</h2>
+      <p class="ayuda">Se estampan en el encabezado y firma de cada reporte PDF.</p>
+
+      <div class="ancho" style="display:flex; align-items:center; gap:1rem; margin-bottom:0.5rem;">
+        <div id="preview-logo-wrap" style="width:64px; height:64px; border-radius:12px; background:var(--superficie-2); border:1px solid var(--borde); display:flex; align-items:center; justify-content:center; overflow:hidden; flex-shrink:0;">
+          {% if config and config.ruta_logo %}
+            <img id="img-logo-actual" src="/api/config/logo" alt="Logo profesional" style="max-width:100%; max-height:100%; object-fit:contain;">
+          {% else %}
+            <span id="sin-logo-txt" style="font-size:0.7rem; color:var(--texto-tenue); text-align:center;">Sin logo</span>
+          {% endif %}
+        </div>
+        <div style="display:flex; flex-direction:column; gap:0.4rem;">
+          <label class="boton" style="cursor:pointer; display:inline-block; width:fit-content;">
+            Subir logo (PNG/JPG)
+            <input id="input-logo" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+          </label>
+          {% if config and config.ruta_logo %}
+          <button type="button" class="boton" id="btn-quitar-logo" style="font-size:0.78rem; padding:0.25rem 0.6rem; width:fit-content;">Quitar logo</button>
+          {% endif %}
+        </div>
+      </div>
+
+      <label class="ancho">Nombre profesional o consulta
+        <input id="nombre_profesional" type="text" placeholder="Klgo. Juan Pérez" value="{{ config.nombre_profesional if config else '' }}">
+      </label>
+      <label class="ancho">Título, registro o contacto
+        <input id="titulo_rol" type="text" placeholder="Kinesiólogo · Reg. SIS 123456 · @consulta"
+               value="{{ config.titulo_rol if config else '' }}">
+      </label>
+      <label class="ancho">Ecuación por defecto
+        <select id="ecuacion_defecto">
+          {% for clave, eq in ecuaciones.items() %}
+          <option value="{{ clave }}"
+            {{ 'selected' if config and config.ecuacion_defecto == clave }}>{{ eq.nombre }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="ancho">Carpeta donde guardar los PDF
+        <div class="selector-carpeta">
+          <input id="directorio_pdf" type="text"
+                 placeholder="Por defecto: carpeta Documentos / AntrApp Reportes"
+                 value="{{ config.directorio_pdf if config and config.directorio_pdf else '' }}">
+          <button type="button" class="boton" id="btn-elegir-carpeta">Examinar…</button>
+          <button type="button" class="boton" id="btn-abrir-carpeta-cfg">Abrir</button>
+        </div>
+        <span class="pista">Ruta activa: <strong id="ruta-activa-pdf">{{ ruta_reportes }}</strong></span>
+      </label>
+      <div class="acciones-form">
+        <button type="submit" class="boton primario">Guardar configuración</button>
+      </div>
+    </section>
+  </form>
+
+  <div class="columna">
+    <section class="bloque">
+      <h2>Licencia del equipo</h2>
+      <p class="ayuda">
+        Estado:
+        {% if licencia_ok %}
+          <strong style="color:#10b981;">✔ Activada en este PC</strong>
+        {% else %}
+          <strong style="color:#f59e0b;">Modo evaluación (sin activar)</strong>
+        {% endif %}
+      </p>
+      <div style="display:flex; gap:0.5rem; align-items:center; margin-bottom:0.6rem;">
+        <code id="codigo-equipo-txt" style="padding:0.45rem 0.7rem; background:var(--superficie-2); border-radius:8px; font-weight:700; letter-spacing:0.05em;">{{ id_equipo }}</code>
+        <button type="button" class="boton" id="btn-copiar-id">Copiar ID</button>
+      </div>
+      {% if not licencia_ok %}
+      <div style="display:flex; gap:0.5rem;">
+        <input id="input-serial" type="text" placeholder="ANT-XXXX-XXXX-XXXX-XXXX" style="text-transform:uppercase; font-family:monospace;">
+        <button type="button" class="boton primario" id="btn-activar-serial">Activar</button>
+      </div>
+      {% endif %}
+    </section>
+
+    <section class="bloque">
+      <h2>Apariencia</h2>
+      <p class="ayuda">El tema se guarda en este equipo y se aplica de inmediato.</p>
+      <div class="selector-tema" role="group" aria-label="Tema de la interfaz">
+        <button type="button" data-tema-opcion="claro" aria-pressed="false">Claro</button>
+        <button type="button" data-tema-opcion="oscuro" aria-pressed="false">Oscuro</button>
+        <button type="button" data-tema-opcion="sistema" aria-pressed="false">Sistema</button>
+      </div>
+    </section>
+
+    <section class="bloque">
+      <h2>Respaldo y restauración</h2>
+      <p class="ayuda">
+        Exporta tu base SQLite o restaura una copia previa al cambiar de computador.
+      </p>
+      <div style="display:flex; flex-wrap:wrap; gap:0.5rem;">
+        <a class="boton" href="/api/respaldo">Descargar respaldo .db</a>
+        <label class="boton" style="cursor:pointer;">
+          Restaurar respaldo .db
+          <input id="input-restaurar-db" type="file" accept=".db,.sqlite,.sqlite3" hidden>
+        </label>
+      </div>
+    </section>
+
+    <section class="bloque">
+      <h2>Estado local</h2>
+      <dl class="datos">
+        <dt>Evaluados registrados</dt>
+        <dd>{{ total_evaluados }}</dd>
+        <dt>Modo</dt>
+        <dd>Monopuesto · 100% offline</dd>
+        <dt>Privacidad</dt>
+        <dd>Datos biométricos almacenados solo en este equipo</dd>
+      </dl>
+    </section>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/estaticos/js/configuracion.js"></script>
+<script>
+(function () {
+  // Copiar ID de equipo
+  document.getElementById('btn-copiar-id')?.addEventListener('click', () => {
+    const id = document.getElementById('codigo-equipo-txt')?.textContent.trim();
+    if (id) navigator.clipboard.writeText(id);
+  });
+
+  // Activar serial
+  document.getElementById('btn-activar-serial')?.addEventListener('click', async () => {
+    const serial = document.getElementById('input-serial')?.value.trim();
+    if (!serial) return;
+    const res = await fetch('/api/licencia/activar', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ serial })
+    });
+    const data = await res.json();
+    if (res.ok) {
+      location.reload();
+    } else {
+      alert(data.detail || 'Serial inválido para este equipo.');
+    }
+  });
+
+  // Subir logo
+  document.getElementById('input-logo')?.addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const fd = new FormData();
+    fd.append('archivo', file);
+    const res = await fetch('/api/config/logo', { method: 'POST', body: fd });
+    if (res.ok) location.reload();
+    else alert('No se pudo subir el logo.');
+  });
+
+  // Quitar logo
+  document.getElementById('btn-quitar-logo')?.addEventListener('click', async () => {
+    const res = await fetch('/api/config/logo', { method: 'DELETE' });
+    if (res.ok) location.reload();
+  });
+
+  // Restaurar respaldo .db
+  document.getElementById('input-restaurar-db')?.addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!confirm('Esto reemplazará los datos actuales por los del respaldo seleccionado (se creará una copia de seguridad automática antes). ¿Continuar?')) {
+      e.target.value = '';
+      return;
+    }
+    const fd = new FormData();
+    fd.append('archivo', file);
+    const res = await fetch('/api/respaldo/restaurar', { method: 'POST', body: fd });
+    const data = await res.json();
+    if (res.ok) {
+      alert('Respaldo restaurado correctamente.');
+      location.reload();
+    } else {
+      alert(data.detail || 'Archivo SQLite inválido.');
+    }
+  });
+})();
+</script>
+{% endblock %}

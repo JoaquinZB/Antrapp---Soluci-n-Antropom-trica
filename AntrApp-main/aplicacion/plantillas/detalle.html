@@ -1,0 +1,217 @@
+{% extends "base.html" %}
+
+{% block titulo %}{{ evaluado.nombre_completo }}{% endblock %}
+{% block encabezado %}{{ evaluado.nombre_completo }}{% endblock %}
+{% block subtitulo %}{{ evaluado.rut_id }} · {{ 'Masculino' if evaluado.sexo == 'M' else 'Femenino' }}{% endblock %}
+{% block acciones %}
+  <button type="button" class="boton" id="btn-abrir-carpeta-det">Abrir carpeta de PDFs</button>
+  <button type="button" class="boton" id="btn-editar-evaluado">Editar datos</button>
+  <button type="button" class="boton peligro" id="btn-eliminar-evaluado">Eliminar ficha</button>
+  <a href="/nuevo?evaluado_id={{ evaluado.id }}" class="boton atajo">+ Nuevo control</a>
+{% endblock %}
+
+{% block contenido %}
+{% if fichas %}
+{% set ultima = fichas[0] %}
+<section class="metricas">
+  <div class="metrica">
+    <span class="metrica-valor">{{ '%.1f'|format(ultima.resultado.imc) if ultima.resultado else '—' }}</span>
+    <span class="metrica-etiqueta">IMC · {{ ultima.resultado.clasificacion_imc if ultima.resultado }}</span>
+  </div>
+  <div class="metrica">
+    <span class="metrica-valor">{{ '%.1f'|format(ultima.resultado.pct_masa_grasa) if ultima.resultado and ultima.resultado.pct_masa_grasa else '—' }}%</span>
+    <span class="metrica-etiqueta">Masa grasa · {{ ultima.resultado.clasificacion_grasa if ultima.resultado }}</span>
+  </div>
+  <div class="metrica">
+    <span class="metrica-valor">{{ '%.3f'|format(ultima.resultado.ica) if ultima.resultado and ultima.resultado.ica else '—' }}</span>
+    <span class="metrica-etiqueta">ICA · {{ ultima.resultado.clasificacion_ica if ultima.resultado else '' }}</span>
+  </div>
+  <div class="metrica">
+    <span class="metrica-valor">{{ '%.0f'|format(ultima.resultado.get_kcal) if ultima.resultado and ultima.resultado.get_kcal else '—' }}</span>
+    <span class="metrica-etiqueta">GET (kcal/día)</span>
+  </div>
+</section>
+
+<section class="bloque">
+  <div class="bloque-titulo">
+    <h2>Evolución entre controles</h2>
+    <a class="enlace" href="/api/evaluaciones/{{ ultima.evaluacion.id }}/pdf">Descargar último PDF</a>
+  </div>
+
+  <table class="tabla">
+    <thead>
+      <tr>
+        <th>Fecha</th>
+        <th>Peso (kg)</th>
+        <th>IMC</th>
+        <th>% grasa</th>
+        <th>Δ % grasa</th>
+        <th>ICA</th>
+        <th>GET (kcal)</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for ficha in fichas %}
+      <tr>
+        <td>{{ ficha.evaluacion.fecha_evaluacion.strftime('%d-%m-%Y') }}</td>
+        <td>{{ '%.1f'|format(ficha.evaluacion.peso_kg) }}</td>
+        <td>{{ '%.1f'|format(ficha.resultado.imc) if ficha.resultado else '—' }}</td>
+        <td>{{ '%.1f'|format(ficha.resultado.pct_masa_grasa) if ficha.resultado and ficha.resultado.pct_masa_grasa else '—' }}</td>
+        <td>
+          {% if ficha.delta is not none %}
+            <span class="{{ 'baja' if ficha.delta < 0 else ('sube' if ficha.delta > 0 else 'igual') }}">
+              {{ '%+.1f'|format(ficha.delta) }}
+            </span>
+          {% else %}—{% endif %}
+        </td>
+        <td>{{ '%.3f'|format(ficha.resultado.ica) if ficha.resultado and ficha.resultado.ica else '—' }}</td>
+        <td>{{ '%.0f'|format(ficha.resultado.get_kcal) if ficha.resultado and ficha.resultado.get_kcal else '—' }}</td>
+        <td class="derecha acciones-fila">
+          <a class="boton chico" href="/api/evaluaciones/{{ ficha.evaluacion.id }}/pdf">PDF</a>
+          <button type="button"
+                  class="boton chico peligro"
+                  data-eliminar-eval="{{ ficha.evaluacion.id }}"
+                  data-fecha="{{ ficha.evaluacion.fecha_evaluacion.strftime('%d-%m-%Y') }}">
+            Eliminar
+          </button>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+{% if ultima.resultado and ultima.resultado.recomendaciones %}
+<section class="bloque">
+  <div class="bloque-titulo"><h2>Recomendaciones emitidas</h2></div>
+  <div class="recomendaciones">
+    {% for parrafo in ultima.resultado.recomendaciones.split('\n\n') %}
+      <p>{{ parrafo }}</p>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% else %}
+<div class="vacio">
+  <p>Este evaluado todavía no tiene mediciones registradas.</p>
+  <a href="/nuevo?evaluado_id={{ evaluado.id }}" class="boton atajo">+ Registrar el primer control</a>
+</div>
+{% endif %}
+
+<dialog id="modal-editar-evaluado" class="modal-antrapp">
+  <form id="form-editar-evaluado" class="formulario">
+    <div class="modal-cabecera">
+      <h3>Editar datos del evaluado</h3>
+      <button type="button" class="boton chico" id="btn-cerrar-modal">✕</button>
+    </div>
+
+    <div class="grid-2">
+      <label class="campo-form">
+        <span class="campo-titulo">Nombre completo</span>
+        <input id="edit-nombre" type="text" required value="{{ evaluado.nombre_completo }}">
+      </label>
+      <label class="campo-form">
+        <span class="campo-titulo">RUT / Identificador</span>
+        <input id="edit-rut" type="text" required value="{{ evaluado.rut_id }}">
+      </label>
+    </div>
+
+    <div class="grid-2">
+      <label class="campo-form">
+        <span class="campo-titulo">Fecha de nacimiento</span>
+        <input id="edit-nacimiento" type="date"
+               value="{{ evaluado.fecha_nacimiento.isoformat() if evaluado.fecha_nacimiento else '' }}">
+      </label>
+      <label class="campo-form">
+        <span class="campo-titulo">Sexo</span>
+        <select id="edit-sexo">
+          <option value="M" {{ 'selected' if evaluado.sexo == 'M' }}>Masculino</option>
+          <option value="F" {{ 'selected' if evaluado.sexo == 'F' }}>Femenino</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="acciones-form" style="justify-content: flex-end; margin-top: 0.5rem;">
+      <button type="button" class="boton" id="btn-cancelar-modal">Cancelar</button>
+      <button type="submit" class="boton primario" id="btn-guardar-edicion">Guardar cambios</button>
+    </div>
+  </form>
+</dialog>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.getElementById('btn-abrir-carpeta-det')?.addEventListener('click', () => {
+    AntrApp.publicar('/api/reportes/abrir-carpeta', {});
+  });
+
+  document.querySelectorAll('[data-eliminar-eval]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const id = btn.dataset.eliminarEval;
+      const fecha = btn.dataset.fecha;
+      if (!confirm(`¿Eliminar el control del ${fecha} (Informe #${String(id).padStart(4, '0')})? Esta acción no se puede deshacer.`)) {
+        return;
+      }
+      btn.disabled = true;
+      const res = await fetch(`/api/evaluaciones/${id}`, { method: 'DELETE' });
+      if (res.ok) {
+        AntrApp.avisar('Control eliminado correctamente', 'ok');
+        setTimeout(() => window.location.reload(), 400);
+      } else {
+        btn.disabled = false;
+        AntrApp.avisar('No se pudo eliminar el control', 'error');
+      }
+    });
+  });
+
+  const modalEditar = document.getElementById('modal-editar-evaluado');
+  document.getElementById('btn-editar-evaluado')?.addEventListener('click', () => {
+    modalEditar?.showModal();
+  });
+  document.getElementById('btn-cerrar-modal')?.addEventListener('click', () => modalEditar?.close());
+  document.getElementById('btn-cancelar-modal')?.addEventListener('click', () => modalEditar?.close());
+
+  document.getElementById('form-editar-evaluado')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btnGuardar = document.getElementById('btn-guardar-edicion');
+    btnGuardar.disabled = true;
+
+    const payload = {
+      nombre_completo: document.getElementById('edit-nombre').value,
+      rut_id: document.getElementById('edit-rut').value,
+      fecha_nacimiento: document.getElementById('edit-nacimiento').value || null,
+      sexo: document.getElementById('edit-sexo').value,
+    };
+
+    const res = await fetch('/api/evaluados/{{ evaluado.id }}', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+
+    if (res.ok) {
+      AntrApp.avisar('Datos actualizados correctamente', 'ok');
+      setTimeout(() => window.location.reload(), 350);
+    } else {
+      btnGuardar.disabled = false;
+      const err = await res.json().catch(() => ({}));
+      AntrApp.avisar(err.detail || 'No se pudieron guardar los cambios', 'error');
+    }
+  });
+
+  document.getElementById('btn-eliminar-evaluado')?.addEventListener('click', async () => {
+    const ok = confirm('¿Eliminar definitivamente a {{ evaluado.nombre_completo }} y TODOS sus controles registrados? Esta acción no se puede deshacer.');
+    if (!ok) return;
+
+    const res = await fetch('/api/evaluados/{{ evaluado.id }}', { method: 'DELETE' });
+    if (res.ok) {
+      AntrApp.avisar('Ficha eliminada', 'ok');
+      setTimeout(() => { window.location.href = '/historial'; }, 400);
+    } else {
+      AntrApp.avisar('No se pudo eliminar la ficha', 'error');
+    }
+  });
+</script>
+{% endblock %}

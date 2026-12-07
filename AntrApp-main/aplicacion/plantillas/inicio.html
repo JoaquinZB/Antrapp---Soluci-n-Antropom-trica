@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+
+{% block titulo %}Inicio{% endblock %}
+{% block encabezado %}Panel de inicio{% endblock %}
+{% block subtitulo %}Sesiones de evaluación antropométrica en este equipo{% endblock %}
+{% block acciones %}
+  <a href="/nuevo" class="boton primario">Nueva medida</a>
+{% endblock %}
+
+{% block contenido %}
+<section class="metricas">
+  <div class="metrica">
+    <span class="metrica-valor">{{ total_evaluados }}</span>
+    <span class="metrica-etiqueta">Evaluados registrados</span>
+  </div>
+  <div class="metrica">
+    <span class="metrica-valor">{{ total_evaluaciones }}</span>
+    <span class="metrica-etiqueta">Evaluaciones realizadas</span>
+  </div>
+  <div class="metrica">
+    <span class="metrica-valor">100%</span>
+    <span class="metrica-etiqueta">Funcionamiento offline</span>
+  </div>
+</section>
+
+<section class="tarjetas">
+  <a href="/nuevo" class="tarjeta">
+    <span class="tarjeta-num">1</span>
+    <h3>Nueva medida</h3>
+    <p>Registra un evaluado y toma las medidas con cálculo en vivo.</p>
+  </a>
+  <a href="/historial" class="tarjeta">
+    <span class="tarjeta-num">2</span>
+    <h3>Medidas anteriores</h3>
+    <p>Consulta fichas guardadas, compara controles y re-emite reportes.</p>
+  </a>
+  <a href="/guia" class="tarjeta">
+    <span class="tarjeta-num">3</span>
+    <h3>Manual de medidas</h3>
+    <p>Guía de sitios anatómicos y protocolo de medición estándar.</p>
+  </a>
+  <a href="/config" class="tarjeta">
+    <span class="tarjeta-num">4</span>
+    <h3>Configuración</h3>
+    <p>Datos del profesional, ecuación por defecto y respaldo local.</p>
+  </a>
+</section>
+
+<section class="bloque">
+  <div class="bloque-titulo">
+    <h2>Evaluaciones recientes</h2>
+    <a href="/historial" class="enlace">Ver historial</a>
+  </div>
+
+  {% if recientes %}
+  <table class="tabla">
+    <thead>
+      <tr>
+        <th>Evaluado</th>
+        <th>Fecha</th>
+        <th>IMC</th>
+        <th>% grasa</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for fila in recientes %}
+      <tr>
+        <td>
+          <a class="enlace" href="/historial/{{ fila.evaluado.id }}">{{ fila.evaluado.nombre_completo }}</a>
+          <small class="tenue">{{ fila.evaluado.rut_id }}</small>
+        </td>
+        <td>{{ fila.evaluacion.fecha_evaluacion.strftime('%d-%m-%Y %H:%M') }}</td>
+        <td>{{ '%.1f'|format(fila.resultado.imc) if fila.resultado else '—' }}</td>
+        <td>{{ '%.1f'|format(fila.resultado.pct_masa_grasa) if fila.resultado and fila.resultado.pct_masa_grasa else '—' }}</td>
+        <td class="derecha">
+          <a class="boton chico" href="/api/evaluaciones/{{ fila.evaluacion.id }}/pdf">PDF</a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="vacio">
+    <p>Aún no hay evaluaciones registradas.</p>
+    <a href="/nuevo" class="boton primario">Registrar la primera</a>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

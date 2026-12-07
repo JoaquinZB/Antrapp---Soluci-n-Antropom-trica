@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block titulo %}Medidas anteriores{% endblock %}
+{% block encabezado %}Medidas anteriores{% endblock %}
+{% block subtitulo %}Fichas guardadas localmente, sin conexión a internet{% endblock %}
+{% block acciones %}
+  <button type="button" class="boton" id="btn-abrir-carpeta-hist">Abrir carpeta de PDFs</button>
+  <a href="/nuevo" class="boton primario">Nueva medida</a>
+{% endblock %}
+
+{% block contenido %}
+<form class="buscador" method="get" action="/historial">
+  <input type="search" name="busqueda" value="{{ termino }}" placeholder="Filtrar por nombre o RUT">
+  <button type="submit" class="boton">Buscar</button>
+</form>
+
+<section class="bloque">
+  {% if evaluados %}
+  <table class="tabla">
+    <thead>
+      <tr>
+        <th>Nombre</th>
+        <th>RUT / ID</th>
+        <th>Sexo</th>
+        <th>Registrado</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for evaluado in evaluados %}
+      <tr>
+        <td><a class="enlace" href="/historial/{{ evaluado.id }}">{{ evaluado.nombre_completo }}</a></td>
+        <td>{{ evaluado.rut_id }}</td>
+        <td>{{ 'Masculino' if evaluado.sexo == 'M' else 'Femenino' }}</td>
+        <td>{{ evaluado.fecha_registro.strftime('%d-%m-%Y') }}</td>
+        <td class="derecha acciones-fila">
+          <a class="boton chico atajo" href="/nuevo?evaluado_id={{ evaluado.id }}" title="Iniciar nuevo control">+ Control</a>
+          <a class="boton chico" href="/historial/{{ evaluado.id }}">Ver ficha</a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="vacio">
+    <p>{% if termino %}No hay evaluados que coincidan con "{{ termino }}".{% else %}Todavía no hay evaluados registrados.{% endif %}</p>
+    <a href="/nuevo" class="boton primario">Registrar uno nuevo</a>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.getElementById('btn-abrir-carpeta-hist')?.addEventListener('click', () => {
+    AntrApp.publicar('/api/reportes/abrir-carpeta', {});
+  });
+</script>
+{% endblock %}

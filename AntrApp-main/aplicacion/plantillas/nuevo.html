@@ -1,0 +1,296 @@
+{% extends "base.html" %}
+
+{% block titulo %}Nueva medida{% endblock %}
+{% block encabezado %}Nueva evaluación{% endblock %}
+{% block subtitulo %}Cálculo en vivo de composición corporal, gasto energético, zonas cardíacas y recomendaciones{% endblock %}
+{% block acciones %}
+  <button type="button" class="boton" data-abrir-carpeta title="Abrir carpeta donde se guardan los PDF">
+    Abrir carpeta de PDFs
+  </button>
+{% endblock %}
+
+{% block contenido %}
+<div class="dos-columnas">
+  <form id="formulario-evaluacion" class="formulario" autocomplete="off">
+    <input type="hidden" id="evaluado_id" value="{{ evaluado.id if evaluado else '' }}">
+{% if evaluado %}
+    <div class="banner-control">
+      <span>Nuevo control para <strong>{{ evaluado.nombre_completo }}</strong> ({{ evaluado.rut_id }})</span>
+      <a href="/nuevo" class="link-limpiar">Limpiar ficha</a>
+    </div>
+    {% endif %}
+    <!-- BLOQUE 1: DATOS DEL EVALUADO -->
+    <section class="grupo">
+      <h2>Datos del evaluado</h2>
+      <div class="grid-2">
+        <label class="campo-form">
+          <span class="campo-titulo">Nombre completo</span>
+          <input id="nombre_completo" type="text" required
+                 placeholder="Ej: José Correa"
+                 value="{{ evaluado.nombre_completo if evaluado else '' }}">
+          <span class="pista-sutil">Obligatorio para guardar ficha</span>
+        </label>
+        <label class="campo-form">
+          <span class="campo-titulo">RUT / Identificador</span>
+          <input id="rut_id" type="text" required
+                 placeholder="Ej: 12.345.678-9 o P001"
+                 value="{{ evaluado.rut_id if evaluado else '' }}">
+          <span class="pista-sutil">Identificador único local</span>
+        </label>
+      </div>
+
+      <div class="grid-2">
+        <label class="campo-form">
+          <span class="campo-titulo">Fecha de nacimiento</span>
+          <input id="fecha_nacimiento" type="date"
+                 value="{{ evaluado.fecha_nacimiento.isoformat() if evaluado and evaluado.fecha_nacimiento else '' }}">
+          <span class="pista-sutil">Para ecuaciones con edad y zonas cardíacas</span>
+        </label>
+        <label class="campo-form">
+          <span class="campo-titulo">Sexo</span>
+          <select id="sexo">
+            <option value="M" {{ 'selected' if not evaluado or evaluado.sexo == 'M' }}>Masculino</option>
+            <option value="F" {{ 'selected' if evaluado and evaluado.sexo == 'F' }}>Femenino</option>
+          </select>
+          <span class="pista-sutil">Ajusta coeficientes y umbrales clínicos</span>
+        </label>
+      </div>
+
+      <div class="grid-2">
+        <label class="campo-form">
+          <span class="campo-titulo">Fecha de evaluación</span>
+          <input id="fecha_evaluacion" type="date" required>
+          <span class="pista-sutil">Por defecto hoy; cámbiala para controles históricos</span>
+        </label>
+        <div></div>
+      </div>
+    </section>
+
+    <!-- BLOQUE 2: MEDIDAS BÁSICAS (2 + 3 + 1) -->
+    <section class="grupo">
+      <h2>Medidas básicas y actividad</h2>
+      <div class="grid-2">
+        <label class="campo-form">
+          <span class="campo-titulo">Peso (kg)</span>
+          <input id="peso_kg" type="number" step="0.1" min="20" max="250" required placeholder="104.0">
+          <span class="pista-sutil">Rango: 20–250 kg</span>
+        </label>
+        <label class="campo-form">
+          <span class="campo-titulo">Estatura (cm)</span>
+          <input id="estatura_cm" type="number" step="0.5" min="100" max="230" required placeholder="185">
+          <span class="pista-sutil">Rango: 100–230 cm</span>
+        </label>
+      </div>
+
+      <div class="grid-3">
+        <label class="campo-form">
+          <span class="campo-titulo">Cintura (cm)</span>
+          <input id="perimetro_cintura_cm" type="number" step="0.1" min="40" max="180" required placeholder="96.0">
+          <span class="pista-sutil">40–180 cm</span>
+        </label>
+        <label class="campo-form">
+          <span class="campo-titulo">Cadera (cm)</span>
+          <input id="perimetro_cadera_cm" type="number" step="0.1" min="50" max="190" required placeholder="104.0">
+          <span class="pista-sutil">50–190 cm</span>
+        </label>
+        <label class="campo-form">
+          <span class="campo-titulo">Brazo (cm) <small class="opc-txt">(opc.)</small></span>
+          <input id="perimetro_brazo_cm" type="number" step="0.1" min="14" max="65" placeholder="36.0">
+          <span class="pista-sutil">14–65 cm</span>
+        </label>
+      </div>
+
+      <div class="grid-1">
+        <label class="campo-form">
+          <span class="campo-titulo">Nivel de actividad física</span>
+          <select id="nivel_actividad">
+            {% for clave, niv in niveles_actividad.items() %}
+            <option value="{{ clave }}" {{ 'selected' if clave == 'moderado' }}>{{ niv.nombre }}</option>
+            {% endfor %}
+          </select>
+          <span class="pista-sutil">Define el factor multiplicador para calcular el Gasto Energético Total (GET)</span>
+        </label>
+      </div>
+    </section>
+
+    <!-- BLOQUE 3: ECUACIÓN Y PLIEGUES CUTÁNEOS -->
+    <section class="grupo">
+      <h2>Ecuación y pliegues cutáneos (mm)</h2>
+      <label class="campo-form">
+        <span class="campo-titulo">Ecuación de cálculo</span>
+        <select id="ecuacion">
+          {% set defecto = config.ecuacion_defecto if config else 'faulkner' %}
+          {% for clave, eq in ecuaciones.items() %}
+          <option value="{{ clave }}" {{ 'selected' if clave == defecto }}>{{ eq.nombre }}</option>
+          {% endfor %}
+        </select>
+      </label>
+
+      <div id="info-ecuacion" class="caja-info-ecuacion"></div>
+
+      <div class="rejilla-pliegues" id="rejilla-pliegues">
+        {% for clave, sitio in sitios.items() %}
+        <div class="pliegue-card" data-sitio="{{ clave }}">
+          <div class="pliegue-top">
+            <label class="pliegue-label">
+              <input type="checkbox" class="check-nativo" data-check="{{ clave }}" checked>
+              <span>{{ sitio.nombre }}</span>
+            </label>
+            <span class="badge-req" data-req="{{ clave }}" hidden>Req.</span>
+          </div>
+          <input type="number" step="0.1" min="1" max="80" data-pliegue="{{ clave }}" placeholder="—">
+          <span class="pista-sutil">{{ sitio.ejemplo }}</span>
+        </div>
+        {% endfor %}
+      </div>
+
+      <div class="acciones-pliegues">
+        <button type="button" class="boton chico" id="btn-alternar-pliegues">
+          Mostrar todos los pliegues (9 sitios)
+        </button>
+      </div>
+    </section>
+
+    <!-- BLOQUE 4: SIGNOS VITALES Y ZONAS DE ENTRENAMIENTO -->
+    <section class="grupo">
+      <h2>Signos vitales y frecuencia cardíaca <span class="etiqueta-opcional">Opcional</span></h2>
+      <p class="ayuda-sutil">
+        Permite evaluar la presión arterial media (PAM) y calcular tus <strong>zonas de entrenamiento aeróbico (Z1 a Z4 en lpm)</strong> mediante el método Karvonen. Para calcular las zonas cardíacas se requiere la <strong>FC en reposo</strong> y la <strong>fecha de nacimiento</strong>.
+      </p>
+      <div class="grid-3">
+        <label class="campo-form">
+          <span class="campo-titulo">FC reposo (lpm)</span>
+          <input id="fc_reposo" type="number" step="1" min="35" max="130" placeholder="62">
+          <span class="pista-sutil">Pulsaciones en reposo (35–130)</span>
+        </label>
+        <label class="campo-form">
+          <span class="campo-titulo">Sistólica PAS (mmHg)</span>
+          <input id="pas_mmhg" type="number" step="1" min="70" max="240" placeholder="120">
+          <span class="pista-sutil">Presión alta (70–240)</span>
+        </label>
+        <label class="campo-form">
+          <span class="campo-titulo">Diastólica PAD (mmHg)</span>
+          <input id="pad_mmhg" type="number" step="1" min="40" max="140" placeholder="80">
+          <span class="pista-sutil">Presión baja (40–140)</span>
+        </label>
+      </div>
+    </section>
+
+    <!-- BLOQUE 5: OBJETIVOS DEL EVALUADO -->
+    <section class="grupo">
+      <h2>Objetivos del evaluado <span class="etiqueta-opcional">Opcional · Combinables</span></h2>
+      <p class="ayuda-sutil">Marca uno o varios objetivos para incluir metas calóricas y pautas de entrenamiento personalizadas en el reporte.</p>
+      <div class="lista-objetivos" id="rejilla-objetivos">
+        {% for clave, obj in objetivos_entrenamiento.items() %}
+        <label class="objetivo-item">
+          <input type="checkbox" class="check-nativo" name="objetivos" value="{{ clave }}">
+          <div class="objetivo-texto">
+            <strong>{{ obj.nombre }}</strong>
+            <span>{{ obj.detalle }}</span>
+          </div>
+        </label>
+        {% endfor %}
+      </div>
+    </section>
+
+    <!-- BLOQUE 6: OBSERVACIONES -->
+    <section class="grupo">
+      <label class="campo-form">
+        <span class="campo-titulo">Observaciones del evaluador</span>
+        <textarea id="observaciones" rows="3" placeholder="Notas clínicas, postura, hidratación, observaciones del control…"></textarea>
+      </label>
+    </section>
+
+    <div id="alertas" class="alertas" hidden></div>
+
+    <div class="acciones-form">
+      <button type="submit" class="boton primario" id="btn-guardar">Guardar evaluación y abrir PDF</button>
+      <a id="enlace-pdf" class="boton" hidden>Abrir / descargar PDF</a>
+      <button type="button" class="boton" data-abrir-carpeta>Abrir carpeta</button>
+    </div>
+  </form>
+
+  <!-- PANEL DERECHO: RESULTADOS EN VIVO -->
+  <aside class="panel-resultados" id="panel-resultados">
+    <div class="panel-cabecera">
+      <h2>Resultados en vivo</h2>
+      <span class="etiqueta" id="etiqueta-formula">Sin calcular</span>
+    </div>
+
+    <!-- Estado vacío limpio antes de ingresar medidas -->
+    <div id="estado-vacio-resultados" class="estado-vacio-panel">
+      <p class="vacio-titulo">Esperando medidas básicas</p>
+      <p class="vacio-desc">
+        Ingresa <strong>peso, estatura, cintura y cadera</strong> para calcular en tiempo real los índices corporales, gasto energético y composición.
+      </p>
+    </div>
+
+    <!-- Contenido real (oculto hasta que haya datos válidos) -->
+    <div id="contenido-resultados" hidden>
+      <div class="dona-contenedor">
+        <svg viewBox="0 0 180 180" class="dona" aria-hidden="true">
+          <circle class="dona-fondo" cx="90" cy="90" r="68"></circle>
+          <circle class="dona-arco" id="dona-arco" cx="90" cy="90" r="68"
+                  stroke-dasharray="0 427" transform="rotate(-90 90 90)"></circle>
+        </svg>
+        <div class="dona-centro">
+          <span class="dona-numero" id="res-pct-grasa">—</span>
+          <span class="dona-sub">masa grasa</span>
+        </div>
+      </div>
+
+      <div class="leyenda-dona">
+        <span><i class="punto grasa"></i> Grasa <strong id="res-kg-grasa">—</strong></span>
+        <span><i class="punto magra"></i> Magra <strong id="res-kg-magra">—</strong></span>
+        <span><i class="punto exceso"></i> Exceso <strong id="res-exceso-grasa">—</strong></span>
+      </div>
+
+      <dl class="indicadores">
+        <div>
+          <dt>IMC</dt>
+          <dd><strong id="res-imc">—</strong> <small>kg/m²</small></dd>
+          <span class="clase" id="res-clase-imc"></span>
+        </div>
+        <div>
+          <dt>Índice cintura-cadera (ICC)</dt>
+          <dd><strong id="res-icc">—</strong></dd>
+          <span class="clase" id="res-clase-icc"></span>
+        </div>
+        <div>
+          <dt>Índice cintura-estatura (ICA)</dt>
+          <dd><strong id="res-ica">—</strong></dd>
+          <span class="clase" id="res-clase-ica"></span>
+        </div>
+        <div>
+          <dt>Masa grasa</dt>
+          <dd><strong id="res-grasa-detalle">—</strong></dd>
+          <span class="clase" id="res-clase-grasa"></span>
+        </div>
+        <div>
+          <dt>Metabolismo basal (TMB)</dt>
+          <dd><strong id="res-tmb">—</strong> <small>kcal/día</small></dd>
+          <span class="clase">Mifflin-St Jeor</span>
+        </div>
+        <div>
+          <dt>Gasto energético total (GET)</dt>
+          <dd><strong id="res-get">—</strong> <small>kcal/día</small></dd>
+          <span class="clase" id="res-nivel-label">Actividad moderada</span>
+        </div>
+      </dl>
+
+      <div id="bloque-vitales" class="bloque-extra" hidden>
+        <h3>Signos vitales y Zonas Karvonen</h3>
+        <p class="resumen-vitales" id="res-vitales-resumen"></p>
+        <div id="lista-zonas" class="lista-zonas"></div>
+      </div>
+
+      <div class="advertencias" id="res-advertencias" hidden></div>
+      <div class="recomendaciones-vivas" id="res-recomendaciones"></div>
+    </div>
+  </aside>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/estaticos/js/nuevo.js"></script>
+{% endblock %}

@@ -1,0 +1,379 @@
+{% extends "base.html" %}
+
+{% block titulo %}Manual de medidas y protocolo{% endblock %}
+{% block encabezado %}Manual técnico de antropometría{% endblock %}
+{% block subtitulo %}Estandarización de puntos anatómicos ISAK, toma de pliegues, perímetros y criterio de ecuaciones{% endblock %}
+{% block acciones %}
+  <a href="/nuevo" class="boton primario">Ir a nueva evaluación</a>
+{% endblock %}
+
+{% block contenido %}
+<section class="manual-controles">
+  <div class="manual-buscador">
+    <input type="search" id="filtro-manual" placeholder="Buscar sitio anatómico, ecuación o término (ej: subescapular, Faulkner, cintura, Karvonen)…">
+  </div>
+  <div class="manual-filtros" id="filtros-categoria">
+    <button type="button" class="filtro-pill activo" data-cat="todos">Todo el manual</button>
+    <button type="button" class="filtro-pill" data-cat="protocolo">Protocolo previo</button>
+    <button type="button" class="filtro-pill" data-cat="perimetros">Perímetros</button>
+    <button type="button" class="filtro-pill" data-cat="pliegues">9 Pliegues cutáneos</button>
+    <button type="button" class="filtro-pill" data-cat="ecuaciones">Ecuaciones y criterios</button>
+    <button type="button" class="filtro-pill" data-cat="vitales">Signos vitales y cardio</button>
+  </div>
+</section>
+
+<!-- 01 · PROTOCOLO PREVIO -->
+<section class="bloque manual-seccion" data-categoria="protocolo">
+  <div class="manual-seccion-header">
+    <span class="badge-sec cian">01 · Preparación y técnica</span>
+    <h2>Reglas de oro antes y durante la medición</h2>
+  </div>
+  <div class="grid-manual-3">
+    <article class="card-manual borde-cian">
+      <div class="card-manual-top">
+        <strong>Condiciones del evaluado</strong>
+        <span class="tag-mini cian">Pre-sesión</span>
+      </div>
+      <ul class="lista-manual">
+        <li>Evaluar idealmente a primera hora, con vejiga vacía y sin ejercicio intenso en las <strong>12 horas previas</strong>.</li>
+        <li>Ropa deportiva ligera y ajustada; piel seca, limpia y sin cremas o aceites que hagan resbalar el cáliper.</li>
+        <li>Postura anatómica relajada, mirada al frente (plano de Frankfurt) y brazos colgando naturalmente.</li>
+      </ul>
+    </article>
+
+    <article class="card-manual borde-verde">
+      <div class="card-manual-top">
+        <strong>Técnica de pinza y cáliper (ISAK)</strong>
+        <span class="tag-mini verde">Lado derecho</span>
+      </div>
+      <ul class="lista-manual">
+        <li>Todas las mediciones unilaterales se realizan en el <strong>hemicuerpo derecho</strong>.</li>
+        <li>Tomar el pliegue firme con pulgar e índice izquierdos (~8 cm de separación), levantando piel y grasa <strong>sin incluir músculo</strong>.</li>
+        <li>Aplicar el cáliper <strong>1 cm distal</strong> a los dedos, soltar el gatillo y leer exactamente a los <strong>2 segundos</strong>.</li>
+      </ul>
+    </article>
+
+    <article class="card-manual borde-ambar">
+      <div class="card-manual-top">
+        <strong>Control de error técnico (ETM)</strong>
+        <span class="tag-mini ambar">Precisión</span>
+      </div>
+      <ul class="lista-manual">
+        <li>Realizar al menos <strong>2 tomas por sitio</strong> en circuito (no repetir seguido en el mismo punto para evitar compresión).</li>
+        <li>Si la diferencia supera el <strong>5 % en pliegues</strong> o <strong>1 % en perímetros</strong>, tomar una tercera medida y usar la mediana.</li>
+        <li>No soltar el pellizco con los dedos mientras el cáliper presiona el pliegue.</li>
+      </ul>
+    </article>
+  </div>
+</section>
+
+<!-- 02 · PERÍMETROS -->
+<section class="bloque manual-seccion" data-categoria="perimetros">
+  <div class="manual-seccion-header">
+    <span class="badge-sec verde">02 · Antropometría básica</span>
+    <h2>Masa corporal, estatura y perímetros</h2>
+  </div>
+  <div class="grid-manual-2">
+    <article class="card-manual">
+      <div class="card-manual-top">
+        <strong>Peso y Estatura</strong>
+        <span class="tag-mini cian">Base IMC / TMB</span>
+      </div>
+      <p class="manual-desc">
+        <strong>Peso (kg):</strong> Balanza calibrada en superficie rígida, evaluado descalzo en el centro.<br>
+        <strong>Estatura (cm):</strong> Tallímetro con talones, glúteos y zona interescapular apoyados; cabeza en plano de Frankfurt al final de una inspiración profunda.
+      </p>
+    </article>
+
+    <article class="card-manual">
+      <div class="card-manual-top">
+        <strong>Perímetro de Cintura (cm)</strong>
+        <span class="tag-mini ambar">Riesgo cardiometabólico</span>
+      </div>
+      <p class="manual-desc">
+        Cinta inextensible horizontal en el <strong>punto medio entre el borde costal inferior (10ª costilla) y la cresta ilíaca</strong>. Medir al final de una espiración normal sin comprimir la piel. Determina el <strong>ICC</strong> y el <strong>ICA</strong>.
+      </p>
+    </article>
+
+    <article class="card-manual">
+      <div class="card-manual-top">
+        <strong>Perímetro de Cadera (cm)</strong>
+        <span class="tag-mini cian">Relación ICC</span>
+      </div>
+      <p class="manual-desc">
+        Evaluado de pie con pies juntos y glúteos relajados. Colocar la cinta horizontal a nivel de la <strong>máxima prominencia posterior de los glúteos</strong>, observando desde el costado.
+      </p>
+    </article>
+
+    <article class="card-manual">
+      <div class="card-manual-top">
+        <strong>Perímetro de Brazo Relajado (cm)</strong>
+        <span class="tag-mini gris">Opcional · Reserva muscular</span>
+      </div>
+      <p class="manual-desc">
+        Brazo derecho colgando relajado ligeramente separado del tronco. Medir perpendicular al húmero en el <strong>punto medio acromio-radial</strong>.
+      </p>
+    </article>
+  </div>
+</section>
+
+<!-- 03 · 9 PLIEGUES CUTÁNEOS -->
+<section class="bloque manual-seccion" data-categoria="pliegues">
+  <div class="manual-seccion-header">
+    <span class="badge-sec cian">03 · Plicometría (mm)</span>
+    <h2>Referencia anatómica de los 9 pliegues cutáneos</h2>
+  </div>
+  <div class="grid-manual-3">
+    <article class="card-manual pliegue-manual">
+      <div class="card-manual-top">
+        <strong>1. Tricipital</strong>
+        <span class="tag-mini verde">Vertical</span>
+      </div>
+      <p class="manual-desc">Cara posterior del brazo derecho, sobre el tríceps, a la altura de la línea media acromio-radial.</p>
+      <div class="manual-meta">
+        <span><strong>Fórmulas:</strong> Faulkner, Durnin, Slaughter, JP3 (M), Yuhasz</span>
+        <span class="tip-error">⚠ Evitar: tomarlo muy medial o con el brazo tenso.</span>
+      </div>
+    </article>
+
+    <article class="card-manual pliegue-manual">
+      <div class="card-manual-top">
+        <strong>2. Subescapular</strong>
+        <span class="tag-mini ambar">Oblicuo 45°</span>
+      </div>
+      <p class="manual-desc">A <strong>2 cm por debajo</strong> del ángulo inferior de la escápula derecha, siguiendo la línea natural de la piel (45° hacia abajo y afuera).</p>
+      <div class="manual-meta">
+        <span><strong>Fórmulas:</strong> Faulkner, Durnin, Yuhasz</span>
+        <span class="tip-error">⚠ Evitar: llevar el brazo atrás si no se palpa el borde.</span>
+      </div>
+    </article>
+
+    <article class="card-manual pliegue-manual">
+      <div class="card-manual-top">
+        <strong>3. Suprailíaco (Cresta ilíaca)</strong>
+        <span class="tag-mini ambar">Oblicuo</span>
+      </div>
+      <p class="manual-desc">Inmediatamente sobre la cresta ilíaca derecha, en la línea axilar media/anterior, inclinado hacia abajo y adelante.</p>
+      <div class="manual-meta">
+        <span><strong>Fórmulas:</strong> Faulkner, Durnin, JP3 (M), Yuhasz</span>
+        <span class="tip-error">⚠ Evitar: confundir con el pliegue supraespinal.</span>
+      </div>
+    </article>
+
+    <article class="card-manual pliegue-manual">
+      <div class="card-manual-top">
+        <strong>4. Abdominal</strong>
+        <span class="tag-mini verde">Vertical</span>
+      </div>
+      <p class="manual-desc">Pliegue vertical situado a <strong>5 cm a la derecha</strong> del centro del ombligo, con el abdomen relajado.</p>
+      <div class="manual-meta">
+        <span><strong>Fórmulas:</strong> Faulkner, JP3 (H), Yuhasz</span>
+        <span class="tip-error">⚠ Evitar: contracción del recto abdominal al sentir la pinza.</span>
+      </div>
+    </article>
+
+    <article class="card-manual pliegue-manual">
+      <div class="card-manual-top">
+        <strong>5. Bíceps</strong>
+        <span class="tag-mini verde">Vertical</span>
+      </div>
+      <p class="manual-desc">Cara anterior del brazo derecho, sobre el vientre del bíceps, al mismo nivel vertical de la marca acromio-radial.</p>
+      <div class="manual-meta">
+        <span><strong>Fórmulas:</strong> Durnin-Womersley</span>
+        <span class="tip-error">⚠ Evitar: rotar internamente el hombro durante la toma.</span>
+      </div>
+    </article>
+
+    <article class="card-manual pliegue-manual">
+      <div class="card-manual-top">
+        <strong>6. Pectoral (Torácico)</strong>
+        <span class="tag-mini ambar">Diagonal</span>
+      </div>
+      <p class="manual-desc">Entre el pliegue axilar anterior y el pezón derecho: a <strong>1/2 de la distancia en hombres</strong> y a <strong>1/3 proximal a la axila en mujeres</strong>.</p>
+      <div class="manual-meta">
+        <span><strong>Fórmulas:</strong> Jackson-Pollock 3 (Hombres)</span>
+        <span class="tip-error">⚠ Evitar: incluir fibra del pectoral mayor por pellizco profundo.</span>
+      </div>
+    </article>
+
+    <article class="card-manual pliegue-manual">
+      <div class="card-manual-top">
+        <strong>7. Muslo medio (Anterior)</strong>
+        <span class="tag-mini verde">Vertical</span>
+      </div>
+      <p class="manual-desc">Cara anterior del muslo derecho, punto medio entre el pliegue inguinal y el borde superior de la rótula, con la pierna descargada.</p>
+      <div class="manual-meta">
+        <span><strong>Fórmulas:</strong> Jackson-Pollock 3 (H/M), Yuhasz</span>
+        <span class="tip-error">⚠ Evitar: piel tensa; pedir al sujeto sostener el muslo desde abajo.</span>
+      </div>
+    </article>
+
+    <article class="card-manual pliegue-manual">
+      <div class="card-manual-top">
+        <strong>8. Pantorrilla medial</strong>
+        <span class="tag-mini verde">Vertical</span>
+      </div>
+      <p class="manual-desc">Cara interna de la pierna derecha a nivel de su <strong>perímetro máximo</strong>, con la rodilla flexionada a 90° (pie apoyado en banco).</p>
+      <div class="manual-meta">
+        <span><strong>Fórmulas:</strong> Slaughter, Yuhasz</span>
+        <span class="tip-error">⚠ Evitar: medir con la pierna extendida o contraída.</span>
+      </div>
+    </article>
+
+    <article class="card-manual pliegue-manual">
+      <div class="card-manual-top">
+        <strong>9. Axilar medio</strong>
+        <span class="tag-mini gris">Vertical / Horizontal</span>
+      </div>
+      <p class="manual-desc">Intersección de la línea axilar media derecha con la línea horizontal a nivel de la <strong>apófisis xifoides</strong> del esternón.</p>
+      <div class="manual-meta">
+        <span><strong>Fórmulas:</strong> Perfil extendido ISAK / JP7</span>
+        <span class="tip-error">⚠ Evitar: elevar excesivamente el brazo tensando la piel lateral.</span>
+      </div>
+    </article>
+  </div>
+</section>
+
+<!-- 04 · ECUACIONES -->
+<section class="bloque manual-seccion" data-categoria="ecuaciones">
+  <div class="manual-seccion-header">
+    <span class="badge-sec morado">04 · Selección metodológica</span>
+    <h2>Criterio clínico para elegir ecuación de masa grasa</h2>
+  </div>
+  <div class="tabla-responsive">
+    <table class="tabla tabla-manual">
+      <thead>
+        <tr>
+          <th>Ecuación</th>
+          <th>Población objetivo</th>
+          <th>Pliegues requeridos</th>
+          <th>Ventaja clínica</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Faulkner (1968)</strong></td>
+          <td>Adultos activos, fitness y deportistas recreativos</td>
+          <td>Tricipital, Subescapular, Suprailíaco, Abdominal (4)</td>
+          <td>No requiere edad ni logaritmos; muy estable para comparar progreso mensual en gimnasio.</td>
+        </tr>
+        <tr>
+          <td><strong>Durnin-Womersley (1974)</strong></td>
+          <td>Población general adulta (17 a 72 años)</td>
+          <td>Bíceps, Tricipital, Subescapular, Suprailíaco (4)</td>
+          <td>Ajusta densidad corporal por sexo y rango etario (convierte con Siri); estándar clínico.</td>
+        </tr>
+        <tr>
+          <td><strong>Jackson-Pollock 3 (1978/80)</strong></td>
+          <td>Adultos en entrenamiento (18 a 61 años)</td>
+          <td><strong>H:</strong> Pectoral, Abdominal, Muslo<br><strong>M:</strong> Tricipital, Suprailíaco, Muslo (3)</td>
+          <td>Rápida (3 sitios) e incorpora tren inferior, captando mejor la distribución ginóide/andróide.</td>
+        </tr>
+        <tr>
+          <td><strong>Yuhasz (6 pliegues)</strong></td>
+          <td>Deportistas y atletas de rendimiento (ISAK)</td>
+          <td>Tricipital, Subescapular, Suprailíaco, Abdominal, Muslo, Pantorrilla (6)</td>
+          <td>Lectura integral de tren superior e inferior; ideal para seguimiento deportivo fino.</td>
+        </tr>
+        <tr>
+          <td><strong>Slaughter (1988)</strong></td>
+          <td>Niños y adolescentes (6 a 17 años)</td>
+          <td>Tricipital, Pantorrilla medial (2)</td>
+          <td>Evita errores por inmadurez ósea/hidratación en población pediátrica y juvenil.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- 05 · SIGNOS VITALES Y KARVONEN -->
+<section class="bloque manual-seccion" data-categoria="vitales">
+  <div class="manual-seccion-header">
+    <span class="badge-sec rojo">05 · Parámetros fisiológicos</span>
+    <h2>Presión arterial, PAM y zonas cardíacas de Karvonen</h2>
+  </div>
+  <div class="grid-manual-2">
+    <article class="card-manual">
+      <div class="card-manual-top">
+        <strong>Presión Arterial y PAM</strong>
+        <span class="tag-mini rojo">Seguridad clínica</span>
+      </div>
+      <p class="manual-desc">
+        Tomar tras <strong>5 minutos de reposo sentado</strong>, espalda apoyada y brazo a la altura del corazón. AntrApp calcula la <strong>Presión Arterial Media</strong> como <code>PAM = PAD + (PAS − PAD) / 3</code> (rango habitual: 70–100 mmHg).
+      </p>
+    </article>
+
+    <article class="card-manual">
+      <div class="card-manual-top">
+        <strong>Método de Reserva Cardíaca (Karvonen)</strong>
+        <span class="tag-mini cian">Prescripción aeróbica</span>
+      </div>
+      <p class="manual-desc">
+        Usa <code>FC objetivo = FC reposo + % × (FC máx − FC reposo)</code> (con FC máx Tanaka <code>208 − 0.7 × edad</code>).<br>
+        <strong>Z1 (50–60 %):</strong> Recuperación · <strong>Z2 (60–70 %):</strong> Base aeróbica · <strong>Z3 (70–80 %):</strong> Umbral · <strong>Z4 (80–90 %):</strong> HIIT/VO₂máx.
+      </p>
+    </article>
+  </div>
+</section>
+
+<div id="manual-sin-resultados" class="vacio" hidden>
+  <p>No se encontraron apartados que coincidan con tu búsqueda.</p>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  const inputBusqueda = document.getElementById('filtro-manual');
+  const botonesCat = document.querySelectorAll('#filtros-categoria .filtro-pill');
+  const secciones = document.querySelectorAll('.manual-seccion');
+  const avisoVacio = document.getElementById('manual-sin-resultados');
+  let categoriaActiva = 'todos';
+
+  function aplicarFiltros() {
+    const q = (inputBusqueda?.value || '').trim().toLowerCase();
+    let visiblesTotales = 0;
+
+    secciones.forEach((sec) => {
+      const cat = sec.dataset.categoria;
+      const coincideCat = categoriaActiva === 'todos' || cat === categoriaActiva;
+      if (!coincideCat) {
+        sec.hidden = true;
+        return;
+      }
+
+      const cardsEnSec = sec.querySelectorAll('.card-manual');
+      if (cardsEnSec.length > 0) {
+        let algunaCardVisible = false;
+        cardsEnSec.forEach((card) => {
+          const match = !q || card.textContent.toLowerCase().includes(q);
+          card.hidden = !match;
+          if (match) {
+            algunaCardVisible = true;
+            visiblesTotales++;
+          }
+        });
+        sec.hidden = !algunaCardVisible;
+      } else {
+        const matchSec = !q || sec.textContent.toLowerCase().includes(q);
+        sec.hidden = !matchSec;
+        if (matchSec) visiblesTotales++;
+      }
+    });
+
+    if (avisoVacio) avisoVacio.hidden = visiblesTotales > 0;
+  }
+
+  botonesCat.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      botonesCat.forEach((b) => b.classList.remove('activo'));
+      btn.classList.add('activo');
+      categoriaActiva = btn.dataset.cat;
+      aplicarFiltros();
+    });
+  });
+
+  inputBusqueda?.addEventListener('input', aplicarFiltros);
+})();
+</script>
+{% endblock %}

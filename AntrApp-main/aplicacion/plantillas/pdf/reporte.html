@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<style>
+  @page {
+    size: A4;
+    margin: 1.4cm 1.4cm 1.6cm 1.4cm;
+  }
+  body {
+    font-family: Helvetica, Arial, sans-serif;
+    font-size: 9pt;
+    color: #0b1f2a;
+    line-height: 1.4;
+  }
+  .cabecera { width: 100%; border-bottom: 2px solid #0891b2; padding-bottom: 5pt; }
+  .cabecera td { vertical-align: middle; }
+  .marca { font-size: 16pt; font-weight: bold; color: #0b1f2a; letter-spacing: -0.3pt; }
+  .marca em { font-style: normal; color: #0891b2; }
+  .marca-sub { font-size: 7.5pt; color: #4a6572; }
+  .derecha { text-align: right; font-size: 7.8pt; color: #4a6572; }
+  h1 { font-size: 13pt; margin: 10pt 0 2pt 0; color: #0b1f2a; }
+  h2 {
+    font-size: 9pt;
+    margin: 11pt 0 5pt 0;
+    color: #0891b2;
+    text-transform: uppercase;
+    letter-spacing: 0.6pt;
+    border-bottom: 1px solid #cfe8ee;
+    padding-bottom: 2.5pt;
+  }
+  table.datos { width: 100%; border-collapse: collapse; margin-top: 4pt; }
+  table.datos td { padding: 2.5pt 4pt; font-size: 8.6pt; border-bottom: 1px solid #eaf7fa; }
+  table.datos td.etq { color: #4a6572; width: 20%; }
+  table.indicadores { width: 100%; border-collapse: collapse; }
+  table.indicadores th {
+    text-align: left; font-size: 7.6pt; color: #4a6572; text-transform: uppercase;
+    letter-spacing: 0.4pt; border-bottom: 1px solid #cfe8ee; padding: 3.5pt 4pt;
+  }
+  table.indicadores td { padding: 4pt; border-bottom: 1px solid #eaf7fa; font-size: 8.8pt; }
+  .valor { font-size: 11pt; font-weight: bold; color: #0b1f2a; }
+  .clase { font-size: 7.8pt; color: #4a6572; }
+  table.graficos { width: 100%; margin-top: 3pt; }
+  table.graficos td { vertical-align: middle; }
+  .caja {
+    background-color: #f4feff;
+    border: 1px solid #cfe8ee;
+    padding: 7pt;
+  }
+  .caja-linea { font-size: 8.5pt; color: #4a6572; padding: 1.5pt 0; }
+  .caja-num { font-size: 12pt; font-weight: bold; color: #0891b2; }
+  .caja-num-warn { font-size: 11pt; font-weight: bold; color: #b45309; }
+  p { margin: 0 0 5pt 0; }
+  .reco p { font-size: 8.6pt; color: #0b1f2a; }
+  .reco p.objetivo {
+    background-color: #f0f9ff;
+    border-left: 2.5pt solid #0891b2;
+    padding: 4pt 6pt;
+  }
+  .pie {
+    margin-top: 12pt;
+    border-top: 1px solid #cfe8ee;
+    padding-top: 5pt;
+    font-size: 7.2pt;
+    color: #4a6572;
+  }
+  .firma { margin-top: 18pt; font-size: 8.6pt; }
+  .firma .linea { border-top: 1px solid #cfe8ee; width: 55%; padding-top: 3pt; color: #4a6572; }
+</style>
+</head>
+<body>
+
+<table class="cabecera">
+  <tr>
+    {% if imagen_logo %}
+    <td width="64">
+      <img src="{{ imagen_logo }}" style="max-height:44pt; max-width:58pt; width:auto; height:auto;">
+    </td>
+    {% endif %}
+    <td>
+      {% if config and config.nombre_profesional %}
+        <div class="marca" style="font-size:13.5pt;">{{ config.nombre_profesional }}</div>
+        <div class="marca-sub">{{ config.titulo_rol if config.titulo_rol else 'Evaluación antropométrica estandarizada' }}</div>
+      {% else %}
+        <div class="marca">antr<em>app</em></div>
+        <div class="marca-sub">Evaluación antropométrica estandarizada</div>
+      {% endif %}
+    </td>
+    <td class="derecha">
+      Informe N° {{ '%04d'|format(evaluacion.id) }}<br>
+      Emitido {{ fecha_emision }}<br>
+      <span style="font-size:6.8pt; color:#64748b;">antrapp</span>
+    </td>
+  </tr>
+</table>
+
+<h1>Informe de composición corporal y rendimiento</h1>
+
+<table class="datos">
+  <tr>
+    <td class="etq">Evaluado</td><td>{{ evaluado.nombre_completo }}</td>
+    <td class="etq">RUT / ID</td><td>{{ evaluado.rut_id }}</td>
+  </tr>
+  <tr>
+    <td class="etq">Sexo / Edad</td><td>{{ sexo_texto }}{% if edad is not none %} · {{ edad }} años{% endif %}</td>
+    <td class="etq">Nacimiento</td><td>{{ fecha_nacimiento }}</td>
+  </tr>
+  <tr>
+    <td class="etq">Fecha control</td><td>{{ evaluacion.fecha_evaluacion.strftime('%d-%m-%Y %H:%M') }}</td>
+    <td class="etq">Ecuación</td><td>{{ ecuacion_nombre }}</td>
+  </tr>
+  <tr>
+    <td class="etq">Peso / Estatura</td><td>{{ numero(evaluacion.peso_kg, 1) }} kg · {{ numero(estatura_cm, 1) }} cm</td>
+    <td class="etq">Perímetros</td><td>Cintura {{ numero(evaluacion.perimetro_cintura_cm, 1) }} cm · Cadera {{ numero(evaluacion.perimetro_cadera_cm, 1) }} cm</td>
+  </tr>
+  {% if objetivos_nombres %}
+  <tr>
+    <td class="etq">Objetivos</td>
+    <td colspan="3"><strong>{{ objetivos_nombres | join(' · ') }}</strong></td>
+  </tr>
+  {% endif %}
+</table>
+
+<h2>Composición corporal</h2>
+<table class="graficos">
+  <tr>
+    <td width="42%" align="center">
+      {% if imagen_dona %}<img src="{{ imagen_dona }}" width="175">{% endif %}
+    </td>
+    <td width="58%">
+      <div class="caja">
+        <div class="caja-linea">Masa grasa ({{ numero(resultado.pct_masa_grasa, 1) }} %) · <strong>{{ resultado.clasificacion_grasa if resultado else '—' }}</strong></div>
+        <div class="caja-num">{{ numero(resultado.kg_masa_grasa, 1) }} kg</div>
+        <div class="caja-linea" style="margin-top:4pt;">Masa libre de grasa</div>
+        <div class="caja-num">{{ numero(resultado.kg_masa_libre_grasa, 1) }} kg</div>
+        <div class="caja-linea" style="margin-top:4pt;">Exceso estimado sobre umbral saludable</div>
+        <div class="caja-num-warn">{{ numero(resultado.exceso_grasa_kg, 1) }} kg</div>
+      </div>
+    </td>
+  </tr>
+</table>
+
+{% if imagen_barra %}
+<h2>Índice de masa corporal</h2>
+<img src="{{ imagen_barra }}" width="460">
+{% endif %}
+
+<h2>Indicadores antropométricos y metabólicos</h2>
+<table class="indicadores">
+  <tr>
+    <th>Indicador</th>
+    <th>Valor</th>
+    <th>Referencia / Clasificación</th>
+  </tr>
+  <tr>
+    <td>Índice de masa corporal (IMC)</td>
+    <td><span class="valor">{{ numero(resultado.imc, 1) }}</span> <span class="clase">kg/m²</span></td>
+    <td>{{ resultado.clasificacion_imc if resultado else '—' }}</td>
+  </tr>
+  <tr>
+    <td>Índice cintura-cadera (ICC)</td>
+    <td><span class="valor">{{ numero(resultado.icc, 3) }}</span></td>
+    <td>{{ resultado.clasificacion_icc if resultado else '—' }}</td>
+  </tr>
+  <tr>
+    <td>Índice cintura-estatura (ICA)</td>
+    <td><span class="valor">{{ numero(resultado.ica, 3) }}</span></td>
+    <td>{{ resultado.clasificacion_ica if resultado else '—' }} (ideal &lt; 0.50)</td>
+  </tr>
+  <tr>
+    <td>Tasa Metabólica Basal (TMB)</td>
+    <td><span class="valor">{{ numero(resultado.tmb_kcal, 0) }}</span> <span class="clase">kcal/día</span></td>
+    <td>Fórmula Mifflin-St Jeor en reposo</td>
+  </tr>
+  <tr>
+    <td>Gasto Energético Total (GET)</td>
+    <td><span class="valor">{{ numero(resultado.get_kcal, 0) }}</span> <span class="clase">kcal/día</span></td>
+    <td>{{ nivel_actividad_nombre }}</td>
+  </tr>
+</table>
+
+{% if zonas_karvonen or pam_mmhg %}
+<h2>Signos vitales y zonas cardíacas (Karvonen)</h2>
+<table class="indicadores">
+  <tr>
+    <th>Parámetro / Zona</th>
+    <th>Rango / Valor</th>
+    <th>Aplicación fisiológica</th>
+  </tr>
+  {% if pam_mmhg %}
+  <tr>
+    <td>Presión Arterial ({{ evaluacion.pas_mmhg }}/{{ evaluacion.pad_mmhg }} mmHg)</td>
+    <td><span class="valor">PAM {{ pam_mmhg }}</span> <span class="clase">mmHg</span></td>
+    <td>{{ clasificacion_pa }}</td>
+  </tr>
+  {% endif %}
+  {% if fc_max %}
+  <tr>
+    <td>Frecuencia Cardíaca (Reposo {{ evaluacion.fc_reposo }} lpm)</td>
+    <td><span class="valor">Máx {{ fc_max }}</span> <span class="clase">lpm · Reserva {{ fc_reserva }} lpm</span></td>
+    <td>Método Karvonen ajustado por edad</td>
+  </tr>
+  {% endif %}
+  {% for z in zonas_karvonen %}
+  <tr>
+    <td>{{ z.zona }} ({{ z.porcentaje }})</td>
+    <td><strong>{{ z.rango_lpm }}</strong></td>
+    <td>{{ z.foco }}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% endif %}
+
+<h2>Pliegues cutáneos registrados</h2>
+<table class="indicadores">
+  <tr><th>Sitio anatómico</th><th>Valor</th></tr>
+  {% for pliegue in pliegues %}
+  <tr><td>{{ pliegue.nombre }}</td><td>{{ pliegue.valor }} mm</td></tr>
+  {% endfor %}
+</table>
+
+<h2>Recomendaciones personalizadas</h2>
+<div class="reco">
+  {% for parrafo in recomendaciones %}
+  <p class="{{ 'objetivo' if parrafo.startswith('En base a tu objetivo') else '' }}">{{ parrafo }}</p>
+  {% endfor %}
+</div>
+
+{% if evaluacion.observaciones %}
+<h2>Observaciones del evaluador</h2>
+<p>{{ evaluacion.observaciones }}</p>
+{% endif %}
+
+<div class="firma">
+  <div class="linea">
+    {{ config.nombre_profesional if config and config.nombre_profesional else 'Profesional evaluador' }}<br>
+    {{ config.titulo_rol if config and config.titulo_rol else '' }}
+  </div>
+</div>
+
+<div class="pie">
+  Documento generado localmente por AntrApp el {{ fecha_emision }}. No se transmitió ningún dato a internet.
+  Las recomendaciones son de carácter educativo y orientativo; este informe no constituye diagnóstico médico.
+  Datos biométricos resguardados conforme a la Ley N° 19.628.
+</div>
+
+</body>
+</html>

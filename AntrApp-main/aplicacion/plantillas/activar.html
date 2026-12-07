@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Activar Licencia — {{ nombre_app }}</title>
+  <link rel="stylesheet" href="/estaticos/css/estilos.css">
+  <style>
+    body {
+      min-height: 100vh;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at top, #0f2933 0%, var(--fondo, #081217) 65%);
+      color: var(--texto, #f8fafc);
+      font-family: system-ui, -apple-system, sans-serif;
+      padding: 1.5rem;
+    }
+    .caja-licencia {
+      width: 100%;
+      max-width: 470px;
+      background: rgba(13, 29, 36, 0.94);
+      border: 1px solid rgba(38, 208, 238, 0.25);
+      border-radius: 16px;
+      padding: 2.2rem;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+    .cabecera-lic {
+      display: flex;
+      align-items: center;
+      gap: 0.9rem;
+      margin-bottom: 1.25rem;
+    }
+    .cabecera-lic h1 {
+      margin: 0;
+      font-size: 1.65rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .cabecera-lic h1 em {
+      font-style: normal;
+      color: var(--primario, #26d0ee);
+    }
+    .cabecera-lic p {
+      margin: 0.15rem 0 0;
+      font-size: 0.85rem;
+      color: var(--texto-tenue, #7fa0b0);
+    }
+    .bloque-id {
+      background: rgba(8, 18, 23, 0.85);
+      border: 1px solid rgba(127, 160, 176, 0.22);
+      border-radius: 10px;
+      padding: 0.85rem 1rem;
+      margin: 1.25rem 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+    .bloque-id small {
+      display: block;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--texto-tenue, #7fa0b0);
+      margin-bottom: 0.2rem;
+    }
+    .bloque-id code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--primario, #26d0ee);
+      letter-spacing: 0.05em;
+    }
+    .btn-copiar {
+      background: rgba(38, 208, 238, 0.12);
+      color: var(--primario, #26d0ee);
+      border: 1px solid rgba(38, 208, 238, 0.35);
+      border-radius: 8px;
+      padding: 0.5rem 0.85rem;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .btn-copiar:hover {
+      background: rgba(38, 208, 238, 0.24);
+    }
+    .campo-serial {
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      margin-bottom: 1.1rem;
+    }
+    .campo-serial label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #cbd5e1;
+    }
+    .campo-serial input {
+      width: 100%;
+      box-sizing: border-box;
+      background: #081217;
+      border: 1px solid rgba(127, 160, 176, 0.3);
+      border-radius: 10px;
+      padding: 0.85rem 1rem;
+      color: #f8fafc;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 1rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      outline: none;
+    }
+    .campo-serial input:focus {
+      border-color: var(--primario, #26d0ee);
+      box-shadow: 0 0 0 3px rgba(38, 208, 238, 0.15);
+    }
+    .btn-activar {
+      width: 100%;
+      background: var(--primario, #26d0ee);
+      color: #061318;
+      border: none;
+      border-radius: 10px;
+      padding: 0.9rem;
+      font-size: 0.95rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.15s ease, filter 0.2s ease;
+    }
+    .btn-activar:hover {
+      filter: brightness(1.08);
+    }
+    .btn-activar:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+    .estado-msg {
+      margin-top: 0.9rem;
+      font-size: 0.85rem;
+      text-align: center;
+      min-height: 1.2rem;
+    }
+    .estado-msg.error { color: #f87171; }
+    .estado-msg.ok { color: #34d399; }
+  </style>
+</head>
+<body>
+  <main class="caja-licencia">
+    <div class="cabecera-lic">
+      <svg width="46" height="46" viewBox="0 0 64 64" fill="none">
+        <rect width="64" height="64" rx="16" fill="#0d232c"/>
+        <circle cx="32" cy="32" r="20" stroke="#163c4a" stroke-width="5"/>
+        <path d="M32 12 A20 20 0 1 1 14.7 42" stroke="#26d0ee" stroke-width="5" stroke-linecap="round"/>
+        <circle cx="32" cy="32" r="5" fill="#26d0ee"/>
+      </svg>
+      <div>
+        <h1>antr<em>_app_</em></h1>
+        <p>Activación de licencia requerida</p>
+      </div>
+    </div>
+
+    <p style="font-size: 0.9rem; line-height: 1.5; color: #94a3b8; margin: 0;">
+      Este equipo aún no tiene una licencia activa. Envía tu <strong>ID de equipo</strong> para recibir tu clave de activación permanente.
+    </p>
+
+    <div class="bloque-id">
+      <div>
+        <small>ID de este equipo</small>
+        <code id="codigo-equipo">{{ id_equipo }}</code>
+      </div>
+      <button type="button" class="btn-copiar" id="btn-copiar">Copiar ID</button>
+    </div>
+
+    <form id="form-activar">
+      <div class="campo-serial">
+        <label for="input-serial">Clave de activación</label>
+        <input
+          id="input-serial"
+          type="text"
+          placeholder="ANT-XXXX-XXXX-XXXX-XXXX"
+          autocomplete="off"
+          required
+        >
+      </div>
+      <button type="submit" class="btn-activar" id="btn-submit">Activar AntrApp</button>
+      <div class="estado-msg" id="estado-msg"></div>
+    </form>
+  </main>
+
+  <script>
+    const btnCopiar = document.getElementById('btn-copiar');
+    const codigoEquipo = document.getElementById('codigo-equipo').textContent.trim();
+    btnCopiar.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(codigoEquipo);
+        btnCopiar.textContent = '¡Copiado!';
+        setTimeout(() => { btnCopiar.textContent = 'Copiar ID'; }, 1800);
+      } catch (_) {}
+    });
+
+    const form = document.getElementById('form-activar');
+    const input = document.getElementById('input-serial');
+    const msg = document.getElementById('estado-msg');
+    const btnSubmit = document.getElementById('btn-submit');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const serial = input.value.trim().toUpperCase();
+      if (!serial) return;
+
+      btnSubmit.disabled = true;
+      msg.className = 'estado-msg';
+      msg.textContent = 'Verificando clave...';
+
+      try {
+        const resp = await fetch('/api/licencia/activar', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ serial })
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+          throw new Error(data.detail || 'Clave inválida para este equipo.');
+        }
+        msg.className = 'estado-msg ok';
+        msg.textContent = '¡Licencia activada! Iniciando AntrApp...';
+        setTimeout(() => { window.location.href = '/'; }, 800);
+      } catch (err) {
+        msg.className = 'estado-msg error';
+        msg.textContent = err.message;
+        btnSubmit.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

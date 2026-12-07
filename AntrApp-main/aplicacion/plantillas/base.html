@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}{{ nombre_app }}{% endblock %} · {{ nombre_app }}</title>
+  <link rel="stylesheet" href="/estaticos/css/estilos.css">
+  <link rel="icon" href="/estaticos/logo.svg" type="image/svg+xml">
+  <script>
+    try {
+      var guardado = localStorage.getItem('antrapp-tema');
+      if (guardado && guardado !== 'sistema') {
+        document.documentElement.setAttribute('data-tema', guardado);
+      }
+    } catch {}
+  </script>
+</head>
+<body>
+  <!-- SPLASH DE INICIO (2.55s, solo al abrir sesión) -->
+  <div id="splash-antrapp" class="splash-overlay" aria-hidden="true">
+    <div class="splash-marca" id="splash-marca">
+      <svg class="splash-svg" viewBox="0 0 120 120" width="72" height="72">
+        <rect class="sp-bg" x="6" y="6" width="108" height="108" rx="26" fill="var(--superficie, #0d1b22)" />
+        <circle class="sp-ring-base" cx="60" cy="60" r="36" fill="none" stroke="var(--superficie-2, #183644)" stroke-width="14" />
+        <circle class="sp-arc" cx="60" cy="60" r="36" fill="none" stroke="var(--primario, #26d0ee)" stroke-width="14"
+                stroke-linecap="round" stroke-dasharray="170 227" />
+        <circle class="sp-dot" cx="60" cy="60" r="8.5" fill="var(--primario, #26d0ee)" />
+      </svg>
+
+      <div class="splash-texto-wrap">
+        <span class="splash-titulo">antr<em>app</em></span>
+        <span class="splash-sub">Evaluación antropométrica</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    if (sessionStorage.getItem('antrapp_intro_vista')) {
+      document.getElementById('splash-antrapp')?.remove();
+    }
+  </script>
+
+  <div class="app">
+    <aside class="lateral">
+      <div class="marca" id="marca-destino">
+        <svg class="marca-logo" viewBox="0 0 48 48" aria-hidden="true">
+          <circle cx="24" cy="24" r="18" fill="none" stroke="var(--superficie-2)" stroke-width="6"/>
+          <circle cx="24" cy="24" r="18" fill="none" stroke="var(--primario)" stroke-width="6"
+                  stroke-linecap="round" stroke-dasharray="85 28" transform="rotate(-90 24 24)"/>
+          <circle cx="24" cy="24" r="3.6" fill="var(--primario)"/>
+        </svg>
+        <span class="marca-texto">
+          <strong>antr<em>app</em></strong>
+          <small>Evaluación antropométrica</small>
+        </span>
+      </div>
+
+      <nav class="nav">
+        <a href="/" class="nav-item {{ 'activo' if activo == 'inicio' }}">
+          <span class="nav-num">0</span> Inicio
+        </a>
+        <a href="/nuevo" class="nav-item {{ 'activo' if activo == 'nuevo' }}">
+          <span class="nav-num">1</span> Nueva medida
+        </a>
+        <a href="/historial" class="nav-item {{ 'activo' if activo == 'historial' }}">
+          <span class="nav-num">2</span> Medidas anteriores
+        </a>
+        <a href="/guia" class="nav-item {{ 'activo' if activo == 'guia' }}">
+          <span class="nav-num">3</span> Manual de medidas
+        </a>
+        <a href="/config" class="nav-item {{ 'activo' if activo == 'config' }}">
+          <span class="nav-num">4</span> Configuración
+        </a>
+      </nav>
+
+      <div class="lateral-pie">
+        <span class="punto-verde"></span> Modo local · sin conexión
+        <small>v{{ version_app }}</small>
+        <button type="button" class="tema-boton" id="boton-tema" aria-live="polite">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/>
+          </svg>
+          <span id="texto-tema">Tema claro</span>
+        </button>
+      </div>
+    </aside>
+
+    <main class="panel">
+      <header class="cabecera">
+        <div>
+          <h1>{% block encabezado %}{% endblock %}</h1>
+          <p class="subtitulo">{% block subtitulo %}{% endblock %}</p>
+        </div>
+        {% block acciones %}{% endblock %}
+      </header>
+
+      {% block contenido %}{% endblock %}
+    </main>
+  </div>
+
+  <div id="aviso" class="aviso" hidden></div>
+
+  <script src="/estaticos/js/comun.js"></script>
+  {% block scripts %}{% endblock %}
+<script>
+  (function () {
+    const splash = document.getElementById('splash-antrapp');
+    const splashMarca = document.getElementById('splash-marca');
+    const splashSvg = splashMarca?.querySelector('.splash-svg');
+    const destinoLogo = document.querySelector('#marca-destino .marca-logo');
+    if (!splash || !splashMarca || !splashSvg) return;
+
+    sessionStorage.setItem('antrapp_intro_vista', '1');
+    document.body.classList.add('intro-activa');
+
+    // Esperar a que la ventana pinte el primer frame antes de contar el tiempo
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        splash.classList.add('splash-corriendo');
+
+        // 1.55s: volar y escalar usando el SVG real de destino como referencia exacta
+        setTimeout(() => {
+          if (destinoLogo) {
+            const origSvgRect = splashSvg.getBoundingClientRect();
+            const destSvgRect = destinoLogo.getBoundingClientRect();
+            const escala = destSvgRect.width / origSvgRect.width;
+
+            // Calcular centro del SVG origen respecto al centro de splashMarca
+            const marcaRect = splashMarca.getBoundingClientRect();
+            const offsetSvgX = (origSvgRect.left + origSvgRect.width / 2) - (marcaRect.left + marcaRect.width / 2);
+            const offsetSvgY = (origSvgRect.top + origSvgRect.height / 2) - (marcaRect.top + marcaRect.height / 2);
+
+            const destCentroX = destSvgRect.left + destSvgRect.width / 2;
+            const destCentroY = destSvgRect.top + destSvgRect.height / 2;
+
+            const dx = destCentroX - (marcaRect.left + marcaRect.width / 2 + offsetSvgX * escala);
+            const dy = destCentroY - (marcaRect.top + marcaRect.height / 2 + offsetSvgY * escala);
+
+            splashMarca.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(${escala.toFixed(3)})`;
+          }
+          document.body.classList.add('menu-entrando');
+        }, 1550);
+
+        // 2.25s: mostrar marca real y desvanecer telón suavemente
+        setTimeout(() => {
+          document.body.classList.add('marca-lista');
+          splash.classList.add('fase-salida');
+        }, 2250);
+
+        // 2.80s: limpiar todo
+        setTimeout(() => {
+          document.body.classList.remove('intro-activa', 'menu-entrando', 'marca-lista');
+          splash.remove();
+        }, 2800);
+      });
+    });
+  })();
+  </script>
+</body>
+</html>
