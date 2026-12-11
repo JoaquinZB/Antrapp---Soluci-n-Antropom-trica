@@ -59,7 +59,14 @@
     estatura_cm: document.getElementById('estatura_cm'),
     perimetro_cintura_cm: document.getElementById('perimetro_cintura_cm'),
     perimetro_cadera_cm: document.getElementById('perimetro_cadera_cm'),
+    perimetro_cuello_cm: document.getElementById('perimetro_cuello_cm'),
+    perimetro_torax_cm: document.getElementById('perimetro_torax_cm'),
     perimetro_brazo_cm: document.getElementById('perimetro_brazo_cm'),
+    perimetro_brazo_contraido_cm: document.getElementById('perimetro_brazo_contraido_cm'),
+    perimetro_antebrazo_cm: document.getElementById('perimetro_antebrazo_cm'),
+    perimetro_muslo_medio_cm: document.getElementById('perimetro_muslo_medio_cm'),
+    perimetro_muslo_max_cm: document.getElementById('perimetro_muslo_max_cm'),
+    perimetro_pantorrilla_cm: document.getElementById('perimetro_pantorrilla_cm'),
     nivel_actividad: document.getElementById('nivel_actividad'),
     fc_reposo: document.getElementById('fc_reposo'),
     pas_mmhg: document.getElementById('pas_mmhg'),
@@ -122,6 +129,7 @@
   }
 
   function numero(campo) {
+    if (!campo) return null;
     const valor = campo.value.trim();
     if (!valor) return null;
     const n = Number(valor);
@@ -162,7 +170,14 @@
       estatura_cm: numero(campos.estatura_cm),
       perimetro_cintura_cm: numero(campos.perimetro_cintura_cm),
       perimetro_cadera_cm: numero(campos.perimetro_cadera_cm),
+      perimetro_cuello_cm: numero(campos.perimetro_cuello_cm),
+      perimetro_torax_cm: numero(campos.perimetro_torax_cm),
       perimetro_brazo_cm: numero(campos.perimetro_brazo_cm),
+      perimetro_brazo_contraido_cm: numero(campos.perimetro_brazo_contraido_cm),
+      perimetro_antebrazo_cm: numero(campos.perimetro_antebrazo_cm),
+      perimetro_muslo_medio_cm: numero(campos.perimetro_muslo_medio_cm),
+      perimetro_muslo_max_cm: numero(campos.perimetro_muslo_max_cm),
+      perimetro_pantorrilla_cm: numero(campos.perimetro_pantorrilla_cm),
       nivel_actividad: campos.nivel_actividad.value,
       fc_reposo: entero(campos.fc_reposo),
       pas_mmhg: entero(campos.pas_mmhg),
@@ -228,11 +243,23 @@
     if (hash === ultimoHashAlertas) return;
     ultimoHashAlertas = hash;
 
+    document.querySelectorAll('.input-invalido').forEach((el) => {
+      el.classList.remove('input-invalido');
+    });
+
     if (!alertas || !alertas.length) {
       caja.hidden = true;
       caja.innerHTML = '';
       return;
     }
+
+    alertas.forEach((a) => {
+      const clave = a.campo || a.sitio;
+      if (!clave) return;
+      const el = document.getElementById(clave) || document.querySelector(`[data-pliegue="${clave}"]`);
+      if (el) el.classList.add('input-invalido');
+    });
+
     caja.hidden = false;
     caja.innerHTML =
       '<strong>Revisa los siguientes valores:</strong><ul>' +
@@ -366,7 +393,7 @@
         const idxDosPuntos = p.indexOf(':');
         const titulo = idxDosPuntos > -1 ? p.slice(0, idxDosPuntos).trim() : 'Sugerencia';
         const cuerpo = idxDosPuntos > -1 ? p.slice(idxDosPuntos + 1).trim() : p;
-        const esObjetivo = p.startsWith('En base a tu objetivo');
+        const esObjetivo = p.startsWith('Objetivo') || p.startsWith('En base a tu objetivo');
 
         const tarjeta = `
           <div class="reco-card ${esObjetivo ? 'objetivo' : 'clinica'}">

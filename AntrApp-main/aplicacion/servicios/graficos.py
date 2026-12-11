@@ -8,6 +8,7 @@ import matplotlib
 matplotlib.use("Agg")
 
 from matplotlib.figure import Figure
+from matplotlib.patches import FancyBboxPatch
 from PIL import Image, ImageDraw
 
 CIAN = "#0891b2"
@@ -26,7 +27,7 @@ BLANCO = (255, 255, 255, 255)
 
 def _imagen_png(figura: Figure) -> bytes:
     bufer = io.BytesIO()
-    figura.savefig(bufer, format="png", dpi=140, bbox_inches="tight", facecolor="white")
+    figura.savefig(bufer, format="png", dpi=160, bbox_inches="tight", facecolor="white")
     datos = bufer.getvalue()
     bufer.close()
     return datos
@@ -113,31 +114,92 @@ def barra_imc(imc: Optional[float]) -> Optional[bytes]:
     if imc is None:
         return None
 
-    figura = Figure(figsize=(6.4, 1.3))
+    figura = Figure(figsize=(6.8, 1.55))
     eje = figura.add_subplot(111)
-    eje.set_xlim(12, 42)
-    eje.set_ylim(0, 1)
+    eje.set_xlim(11.5, 42.5)
+    eje.set_ylim(0.0, 1.38)
+
+    y_barra = 0.34
+    alto_barra = 0.28
 
     segmentos = (
-        (12.0, 18.5, CIAN_CLARO),
-        (18.5, 25.0, CIAN),
-        (25.0, 30.0, AMBAR),
-        (30.0, 42.0, ROJO),
+        (12.0, 18.5, "#bae6fd", "#0369a1", "Bajo peso"),
+        (18.5, 25.0, "#0891b2", "#ffffff", "Normal"),
+        (25.0, 30.0, "#f59e0b", "#ffffff", "Sobrepeso"),
+        (30.0, 42.0, "#ef4444", "#ffffff", "Obesidad"),
     )
-    for inicio, fin, color in segmentos:
-        eje.barh(0.5, fin - inicio, left=inicio, height=0.30, color=color, edgecolor="white")
 
-    posicion = min(max(imc, 12.0), 42.0)
-    eje.axvline(posicion, color=TINTA, linewidth=2.5)
-    eje.text(posicion, 0.88, f"{imc:.1f}", ha="center", va="bottom",
-             fontsize=10, fontweight="bold", color=TINTA)
+    for idx, (inicio, fin, color_fondo, color_txt, etiqueta) in enumerate(segmentos):
+        ancho = fin - inicio
+        caja = FancyBboxPatch(
+            (inicio + 0.08, y_barra),
+            ancho - 0.16,
+            alto_barra,
+            boxstyle="round,pad=0.0,rounding_size=0.08",
+            facecolor=color_fondo,
+            edgecolor="white",
+            linewidth=1.2,
+            mutation_aspect=0.14,
+        )
+        eje.add_patch(caja)
+        eje.text(
+            (inicio + fin) / 2,
+            y_barra + alto_barra / 2,
+            etiqueta,
+            ha="center",
+            va="center",
+            fontsize=7.3,
+            fontweight="bold",
+            color=color_txt,
+        )
 
-    eje.set_xticks([12, 18.5, 25, 30, 42])
-    eje.set_xticklabels(["12", "18.5", "25", "30", "42"], fontsize=7, color=GRIS)
-    eje.set_yticks([])
-    for lado in ("top", "right", "left"):
-        eje.spines[lado].set_visible(False)
-    eje.spines["bottom"].set_color("#cfe8ee")
+    posicion = min(max(float(imc), 12.2), 41.8)
+    y_top_barra = y_barra + alto_barra
+
+    # Aguja vertical limpia únicamente sobre la barra (sin tocar el número)
+    eje.plot(
+        [posicion, posicion],
+        [y_barra - 0.03, y_top_barra + 0.14],
+        color="#0f172a",
+        linewidth=2.0,
+        zorder=4,
+    )
+    # Triángulo puntero justo encima de la barra
+    eje.scatter(
+        [posicion],
+        [y_top_barra + 0.05],
+        marker="v",
+        s=36,
+        color="#0f172a",
+        zorder=5,
+    )
+    # Píldora flotante con el valor del IMC
+    eje.text(
+        posicion,
+        y_top_barra + 0.24,
+        f"{imc:.1f}",
+        ha="center",
+        va="bottom",
+        fontsize=9.2,
+        fontweight="bold",
+        color="#ffffff",
+        zorder=6,
+        bbox=dict(
+            boxstyle="round,pad=0.28,rounding_size=0.35",
+            facecolor="#0f172a",
+            edgecolor="#0891b2",
+            linewidth=1.1,
+        ),
+    )
+
+    # Marcas de corte inferiores alineadas
+    cortes = [12, 18.5, 25, 30, 42]
+    for c in cortes:
+        eje.plot([c, c], [y_barra - 0.06, y_barra - 0.01], color="#94a3b8", linewidth=0.9)
+        etq = f"{c:g}"
+        eje.text(c, y_barra - 0.12, etq, ha="center", va="top", fontsize=7.2, color="#475569")
+
+    eje.axis("off")
     return _imagen_png(figura)
 
 

@@ -1,3 +1,5 @@
+from typing import Optional
+
 from .ecuaciones import ResultadoCalculo
 
 MENSAJES_IMC = {
@@ -69,62 +71,123 @@ def _zona_texto(resultado: ResultadoCalculo, indice: int, respaldo: str) -> str:
     return respaldo
 
 
+def _peso_referencia_proteina(resultado: ResultadoCalculo) -> tuple[Optional[float], bool]:
+    """Devuelve (peso_ref_kg, es_sobre_masa_magra)."""
+    peso_total: Optional[float] = None
+    if resultado.kg_masa_grasa is not None and resultado.kg_masa_libre_grasa is not None:
+        peso_total = resultado.kg_masa_grasa + resultado.kg_masa_libre_grasa
+    elif resultado.peso_kg and resultado.peso_kg > 0:
+        peso_total = resultado.peso_kg
+
+    if resultado.clasificacion_imc == "Obesidad" and resultado.kg_masa_libre_grasa:
+        return resultado.kg_masa_libre_grasa, True
+    return peso_total, False
+
+
+def _texto_proteina(resultado: ResultadoCalculo, min_g: float, max_g: float) -> str:
+    peso_ref, es_magra = _peso_referencia_proteina(resultado)
+    unidad = "kg de masa libre de grasa" if es_magra else "kg de peso"
+    base = f"{min_g:g}–{max_g:g} g/{unidad}"
+    if peso_ref and peso_ref > 0:
+        g_min = round(peso_ref * min_g)
+        g_max = round(peso_ref * max_g)
+        return f"{base} ({g_min}–{g_max} g/día)"
+    return base
+
+
 def _bloque_objetivo(clave: str, resultado: ResultadoCalculo) -> str:
     get = round(resultado.get_kcal)
+    es_sedentario = resultado.nivel_actividad in ("sedentario", "ligero")
+    riesgo_central = (
+        resultado.clasificacion_ica == "Riesgo elevado"
+        or resultado.clasificacion_imc == "Obesidad"
+    )
+
     z2 = _zona_texto(resultado, 1, "Zona 2 (60–70 % de FC reserva, ritmo conversacional)")
     z3 = _zona_texto(resultado, 2, "Zona 3 (70–80 % de FC reserva, ritmo continuo exigente)")
     z4 = _zona_texto(resultado, 3, "Zona 4 (80–90 % de FC reserva, intervalos cortos)")
 
     if clave == "bajar_grasa":
-        kcal_obj = max(1200, get - 450)
+        if resultado.clasificacion_imc == "Bajo peso":
+            prot = _texto_proteina(resultado, 1.6, 2.0)
+            return (
+                f"Objetivo · Bajar porcentaje de grasa (ajuste clínico): dado que el IMC actual indica Bajo peso, "
+                f"se desaconseja restringir calorías. Priorizar ingesta normocalórica ({get} kcal/día) con {prot} "
+                f"de proteína y entrenamiento de fuerza para ganar tono muscular sin perder peso."
+            )
+        deficit = 500 if riesgo_central else 400
+        kcal_obj = max(1200, get - deficit)
+        prot = _texto_proteina(resultado, 1.8, 2.2)
         exceso = (
             f" (estimación de {resultado.exceso_grasa_kg} kg sobre el umbral saludable)"
             if resultado.exceso_grasa_kg and resultado.exceso_grasa_kg > 0
             else ""
         )
+        cardio_txt = (
+            f"comenzar progresivamente con 3 caminatas o bici suave de 30–40 min/semana en {z2} hasta alcanzar 150–200 min"
+            if es_sedentario
+            else f"sostener 150–210 min semanales de cardio en {z2}"
+        )
         return (
-            f"En base a tu objetivo de bajar porcentaje de grasa{exceso}: apuntar a un déficit moderado cercano "
-            f"a {kcal_obj} kcal/día (sobre un gasto estimado de {get} kcal), manteniendo entrenamiento de fuerza "
-            f"3 a 4 veces por semana para proteger la masa magra y sumando 150–210 min semanales de cardio en {z2}."
+            f"Objetivo · Bajar porcentaje de grasa{exceso}: apuntar a un déficit moderado cercano a {kcal_obj} kcal/día "
+            f"(sobre un GET de {get} kcal), asegurar {prot} de proteína para preservar masa magra, "
+            f"entrenar fuerza 3 veces por semana y {cardio_txt}."
         )
 
     if clave == "ganar_musculatura":
+        prot = _texto_proteina(resultado, 1.6, 2.2)
+        if riesgo_central:
+            kcal_rec = max(1400, get - 150)
+            return (
+                f"Objetivo · Ganar musculatura (con ajuste clínico por adiposidad central): dado que el IMC/ICA actual "
+                f"muestra riesgo elevado, conviene iniciar con recomposición en {kcal_rec}–{get} kcal/día y {prot} "
+                f"de proteína antes de aplicar superávit calórico, priorizando fuerza progresiva 3–4 días/semana y {z2}."
+            )
         kcal_obj = get + 250
         return (
-            f"En base a tu objetivo de ganar musculatura (hipertrofia): trabajar en un superávit controlado "
-            f"alrededor de {kcal_obj} kcal/día con 1.6 a 2.2 g de proteína por kg de peso, priorizando sobrecarga "
-            f"progresiva de 10 a 20 series semanales por grupo muscular y 2 sesiones suaves de 20–30 min en {z2} "
-            f"para favorecer la recuperación sin interferir con el crecimiento."
+            f"Objetivo · Ganar musculatura (hipertrofia): trabajar en un superávit controlado alrededor de {kcal_obj} kcal/día "
+            f"con {prot} de proteína, priorizando sobrecarga progresiva de 10 a 20 series semanales "
+            f"por grupo muscular y 2 sesiones suaves de 20–30 min en {z2} para favorecer la recuperación."
         )
 
     if clave == "aumentar_fuerza":
+        prot = _texto_proteina(resultado, 1.6, 2.0)
         return (
-            f"En base a tu objetivo de aumentar fuerza máxima: estructurar bloques en rangos de 3 a 6 repeticiones "
-            f"con cargas altas (75–90 % 1RM) en ejercicios multiarticulares y descansos completos de 2 a 4 minutos. "
-            f"Mantener calorías al menos en mantenimiento ({get} kcal/día) y limitar el cardio intenso para no "
-            f"comprometer el sistema nervioso central, usando caminatas o bici suave en {z2}."
+            f"Objetivo · Aumentar fuerza máxima: estructurar bloques en rangos de 3 a 6 repeticiones con cargas altas "
+            f"(75–90 % 1RM) en ejercicios multiarticulares (sentadilla, press, tracciones y bisagra de cadera) con "
+            f"descansos completos de 2 a 4 minutos. Mantener ingesta en torno a {get} kcal/día con {prot} de proteína "
+            f"y limitar el cardio intenso, usando caminatas o bici suave en {z2}."
         )
 
     if clave == "mayor_resistencia":
+        prot = _texto_proteina(resultado, 1.4, 1.8)
+        if es_sedentario:
+            return (
+                f"Objetivo · Mayor resistencia cardiorrespiratoria (progresión inicial): construir primero base aeróbica "
+                f"acumulando 3 a 4 sesiones semanales de 30–45 min en {z2} durante las primeras 4–6 semanas antes de "
+                f"incorporar cambios de ritmo en {z3}, manteniendo {get} kcal/día y {prot} de proteína."
+            )
         return (
-            f"En base a tu objetivo de mayor resistencia cardiorrespiratoria: aplicar una distribución polarizada "
-            f"(80 % del volumen semanal en {z2} para construir base aeróbica y 20 % en {z3} o intervalos en {z4}), "
-            f"asegurando suficiente ingesta de carbohidratos alrededor de las sesiones largas ({get} kcal/día)."
+            f"Objetivo · Mayor resistencia cardiorrespiratoria: aplicar una distribución polarizada (80 % del volumen "
+            f"semanal en {z2} para eficiencia mitocondrial y 20 % en {z3} o intervalos en {z4}), asegurando {prot} "
+            f"de proteína y carbohidratos suficientes alrededor de las sesiones exigentes ({get} kcal/día)."
         )
 
     if clave == "recomposicion":
         kcal_obj = max(1300, get - 150)
+        prot = _texto_proteina(resultado, 1.8, 2.2)
         return (
-            f"En base a tu objetivo de recomposición corporal: sostener una ingesta cercana al mantenimiento "
-            f"({kcal_obj}–{get} kcal/día) con aporte proteico alto (1.8–2.2 g/kg), entrenar fuerza con progresión "
-            f"de cargas y complementar con 2 a 3 bloques semanales de 30 min de cardio moderado en {z2}."
+            f"Objetivo · Recomposición corporal: sostener una ingesta cercana al mantenimiento ({kcal_obj}–{get} kcal/día) "
+            f"con aporte proteico alto de {prot}, entrenar fuerza 3–4 veces/semana con progresión de cargas "
+            f"y complementar con 2 a 3 bloques semanales de 30 min de cardio moderado en {z2}."
         )
 
     if clave == "salud_general":
+        prot = _texto_proteina(resultado, 1.2, 1.6)
         return (
-            f"En base a tu objetivo de salud metabólica y bienestar: combinar al menos 150 minutos semanales de "
-            f"actividad aeróbica en {z2} con 2 sesiones de fortalecimiento muscular, priorizando alimentos "
-            f"mínimamente procesados, hidratación constante y control del perímetro de cintura."
+            f"Objetivo · Salud metabólica y bienestar: combinar al menos 150 minutos semanales de actividad aeróbica "
+            f"en {z2} con 2 sesiones de fortalecimiento muscular global, priorizando {prot} de proteína, "
+            f"alimentos mínimamente procesados, fibra diaria y reducción gradual del perímetro de cintura (meta ICA < 0.50)."
         )
 
     return ""

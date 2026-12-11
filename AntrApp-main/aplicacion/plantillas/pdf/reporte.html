@@ -5,67 +5,271 @@
 <style>
   @page {
     size: A4;
-    margin: 1.4cm 1.4cm 1.6cm 1.4cm;
+    margin: 1.3cm 1.4cm 1.5cm 1.4cm;
   }
   body {
     font-family: Helvetica, Arial, sans-serif;
-    font-size: 9pt;
-    color: #0b1f2a;
+    font-size: 8.8pt;
+    color: #0f172a;
     line-height: 1.4;
   }
-  .cabecera { width: 100%; border-bottom: 2px solid #0891b2; padding-bottom: 5pt; }
-  .cabecera td { vertical-align: middle; }
-  .marca { font-size: 16pt; font-weight: bold; color: #0b1f2a; letter-spacing: -0.3pt; }
-  .marca em { font-style: normal; color: #0891b2; }
-  .marca-sub { font-size: 7.5pt; color: #4a6572; }
-  .derecha { text-align: right; font-size: 7.8pt; color: #4a6572; }
-  h1 { font-size: 13pt; margin: 10pt 0 2pt 0; color: #0b1f2a; }
-  h2 {
-    font-size: 9pt;
-    margin: 11pt 0 5pt 0;
+
+  /* Cabecera principal */
+  table.cabecera {
+    width: 100%;
+    border-collapse: collapse;
+    border-bottom: 2px solid #0891b2;
+    margin-bottom: 9pt;
+  }
+  table.cabecera td {
+    vertical-align: middle;
+    padding-bottom: 7pt;
+  }
+  td.celda-logo {
+    width: 58pt;
+    padding-right: 12pt;
+  }
+  .marco-logo {
+    width: 50pt;
+    height: 50pt;
+    border: 1pt solid #cbd5e1;
+    background-color: #f8fafc;
+    text-align: center;
+    padding: 2pt;
+  }
+  td.celda-profesional {
+    padding-left: 4pt;
+    padding-right: 10pt;
+  }
+  .prof-nombre {
+    font-size: 14pt;
+    font-weight: bold;
+    color: #0f172a;
+    line-height: 1.15;
+    margin-bottom: 2pt;
+  }
+  .prof-rol {
+    font-size: 8.2pt;
     color: #0891b2;
+    font-weight: bold;
+  }
+  .marca-app {
+    font-size: 16pt;
+    font-weight: bold;
+    color: #0f172a;
+  }
+  .marca-app em {
+    font-style: normal;
+    color: #0891b2;
+  }
+  td.celda-meta {
+    width: 130pt;
+    text-align: right;
+  }
+  .badge-informe {
+    background-color: #ecfeff;
+    border: 1pt solid #a5f3fc;
+    color: #0e7490;
+    font-size: 8pt;
+    font-weight: bold;
+    padding: 3pt 6pt;
+    margin-bottom: 3pt;
+  }
+  .meta-fecha {
+    font-size: 7.4pt;
+    color: #64748b;
+  }
+
+  /* Título del documento */
+  .hero-titulo {
+    background-color: #f8fafc;
+    border-left: 3.5pt solid #0891b2;
+    padding: 5.5pt 9pt;
+    margin-bottom: 8pt;
+  }
+  .hero-titulo h1 {
+    font-size: 12.5pt;
+    margin: 0;
+    color: #0f172a;
+    letter-spacing: -0.2pt;
+  }
+  .hero-sub {
+    font-size: 7.7pt;
+    color: #475569;
+    margin-top: 1pt;
+  }
+
+  /* Encabezados de sección */
+  h2 {
+    font-size: 8.5pt;
+    margin: 10pt 0 4.5pt 0;
+    color: #0e7490;
     text-transform: uppercase;
     letter-spacing: 0.6pt;
-    border-bottom: 1px solid #cfe8ee;
-    padding-bottom: 2.5pt;
+    border-bottom: 1pt solid #bae6fd;
+    padding-bottom: 2pt;
   }
-  table.datos { width: 100%; border-collapse: collapse; margin-top: 4pt; }
-  table.datos td { padding: 2.5pt 4pt; font-size: 8.6pt; border-bottom: 1px solid #eaf7fa; }
-  table.datos td.etq { color: #4a6572; width: 20%; }
-  table.indicadores { width: 100%; border-collapse: collapse; }
+
+  /* Tabla de datos del evaluado */
+  table.datos {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 3pt;
+  }
+  table.datos td {
+    padding: 3pt 4pt;
+    font-size: 8.2pt;
+    border-bottom: 0.7pt solid #e2e8f0;
+    vertical-align: top;
+  }
+  table.datos td.etq {
+    color: #64748b;
+    width: 15%;
+    font-weight: bold;
+    font-size: 7.7pt;
+  }
+  table.datos td.val {
+    color: #0f172a;
+    width: 35%;
+  }
+
+  /* Composición corporal */
+  table.graficos {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 2pt;
+  }
+  table.graficos td {
+    vertical-align: middle;
+  }
+  .caja-comp {
+    background-color: #f8fafc;
+    border: 1pt solid #cbd5e1;
+    border-left: 3pt solid #0891b2;
+    padding: 6pt 8pt;
+  }
+  table.metricas-comp {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  table.metricas-comp td {
+    padding: 2.5pt 0;
+    border-bottom: 0.6pt solid #e2e8f0;
+  }
+  table.metricas-comp tr.ultima td {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+  .comp-etq {
+    font-size: 8pt;
+    color: #475569;
+  }
+  .comp-num {
+    font-size: 11.2pt;
+    font-weight: bold;
+    color: #0891b2;
+    text-align: right;
+  }
+  .comp-num-warn {
+    font-size: 10.8pt;
+    font-weight: bold;
+    color: #b45309;
+    text-align: right;
+  }
+
+  /* Barra IMC */
+  .contenedor-barra {
+    background-color: #ffffff;
+    border: 0.8pt solid #e2e8f0;
+    padding: 5pt 8pt;
+    text-align: center;
+  }
+
+  /* Tablas clínicas */
+  table.indicadores {
+    width: 100%;
+    border-collapse: collapse;
+  }
   table.indicadores th {
-    text-align: left; font-size: 7.6pt; color: #4a6572; text-transform: uppercase;
-    letter-spacing: 0.4pt; border-bottom: 1px solid #cfe8ee; padding: 3.5pt 4pt;
+    text-align: left;
+    font-size: 7.4pt;
+    color: #475569;
+    background-color: #f1f5f9;
+    text-transform: uppercase;
+    letter-spacing: 0.4pt;
+    border-bottom: 1pt solid #cbd5e1;
+    padding: 3.5pt 5pt;
   }
-  table.indicadores td { padding: 4pt; border-bottom: 1px solid #eaf7fa; font-size: 8.8pt; }
-  .valor { font-size: 11pt; font-weight: bold; color: #0b1f2a; }
-  .clase { font-size: 7.8pt; color: #4a6572; }
-  table.graficos { width: 100%; margin-top: 3pt; }
-  table.graficos td { vertical-align: middle; }
-  .caja {
-    background-color: #f4feff;
-    border: 1px solid #cfe8ee;
-    padding: 7pt;
+  table.indicadores td {
+    padding: 3.5pt 5pt;
+    border-bottom: 0.7pt solid #e2e8f0;
+    font-size: 8.3pt;
+    vertical-align: middle;
   }
-  .caja-linea { font-size: 8.5pt; color: #4a6572; padding: 1.5pt 0; }
-  .caja-num { font-size: 12pt; font-weight: bold; color: #0891b2; }
-  .caja-num-warn { font-size: 11pt; font-weight: bold; color: #b45309; }
-  p { margin: 0 0 5pt 0; }
-  .reco p { font-size: 8.6pt; color: #0b1f2a; }
+  .valor {
+    font-size: 10pt;
+    font-weight: bold;
+    color: #0f172a;
+  }
+  .clase {
+    font-size: 7.5pt;
+    color: #64748b;
+  }
+
+  /* Grillas compactas de 4 columnas (contornos y pliegues) */
+  table.grid-compacta {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  table.grid-compacta td {
+    border: 0.7pt solid #e2e8f0;
+    padding: 3.5pt 6pt;
+    font-size: 8.1pt;
+    background-color: #f8fafc;
+  }
+
+  /* Recomendaciones */
+  p {
+    margin: 0 0 5pt 0;
+  }
+  .reco p {
+    font-size: 8.3pt;
+    color: #1e293b;
+    line-height: 1.45;
+  }
   .reco p.objetivo {
-    background-color: #f0f9ff;
-    border-left: 2.5pt solid #0891b2;
-    padding: 4pt 6pt;
+    background-color: #ecfeff;
+    border: 0.8pt solid #bae6fd;
+    border-left: 3pt solid #0891b2;
+    padding: 5pt 7pt;
+    color: #0f172a;
+  }
+  .reco p.cierre {
+    font-size: 7.5pt;
+    color: #64748b;
+    font-style: italic;
+    margin-top: 4pt;
+  }
+
+  /* Firma y pie */
+  .firma {
+    margin-top: 18pt;
+    font-size: 8.4pt;
+  }
+  .firma .linea {
+    border-top: 1pt solid #94a3b8;
+    width: 48%;
+    padding-top: 4pt;
+    color: #334155;
   }
   .pie {
-    margin-top: 12pt;
-    border-top: 1px solid #cfe8ee;
+    margin-top: 10pt;
+    border-top: 0.8pt solid #cbd5e1;
     padding-top: 5pt;
-    font-size: 7.2pt;
-    color: #4a6572;
+    font-size: 7pt;
+    color: #64748b;
+    line-height: 1.35;
   }
-  .firma { margin-top: 18pt; font-size: 8.6pt; }
-  .firma .linea { border-top: 1px solid #cfe8ee; width: 55%; padding-top: 3pt; color: #4a6572; }
 </style>
 </head>
 <body>
@@ -73,50 +277,63 @@
 <table class="cabecera">
   <tr>
     {% if imagen_logo %}
-    <td width="64">
-      <img src="{{ imagen_logo }}" style="max-height:44pt; max-width:58pt; width:auto; height:auto;">
+    <td class="celda-logo">
+      <div class="marco-logo">
+        <img src="{{ imagen_logo }}" style="max-height:46pt; max-width:46pt; width:auto; height:auto;">
+      </div>
     </td>
     {% endif %}
-    <td>
+    <td class="celda-profesional">
       {% if config and config.nombre_profesional %}
-        <div class="marca" style="font-size:13.5pt;">{{ config.nombre_profesional }}</div>
-        <div class="marca-sub">{{ config.titulo_rol if config.titulo_rol else 'Evaluación antropométrica estandarizada' }}</div>
+        <div class="prof-nombre">{{ config.nombre_profesional }}</div>
+        <div class="prof-rol">{{ config.titulo_rol if config.titulo_rol else 'Evaluación antropométrica estandarizada' }}</div>
       {% else %}
-        <div class="marca">antr<em>app</em></div>
-        <div class="marca-sub">Evaluación antropométrica estandarizada</div>
+        <div class="marca-app">antr<em>app</em></div>
+        <div class="prof-rol">Evaluación antropométrica estandarizada</div>
       {% endif %}
     </td>
-    <td class="derecha">
-      Informe N° {{ '%04d'|format(evaluacion.id) }}<br>
-      Emitido {{ fecha_emision }}<br>
-      <span style="font-size:6.8pt; color:#64748b;">antrapp</span>
+    <td class="celda-meta">
+      <div class="badge-informe">INFORME N° {{ '%04d'|format(evaluacion.id) }}</div>
+      <div class="meta-fecha">Emitido: {{ fecha_emision }}</div>
+      <div class="meta-fecha" style="color:#0891b2; font-weight:bold;">AntrApp Clínica</div>
     </td>
   </tr>
 </table>
 
-<h1>Informe de composición corporal y rendimiento</h1>
+<div class="hero-titulo">
+  <h1>Informe de composición corporal y rendimiento</h1>
+  <div class="hero-sub">Perfil cineantropométrico, gasto energético y prescripción individualizada</div>
+</div>
 
 <table class="datos">
   <tr>
-    <td class="etq">Evaluado</td><td>{{ evaluado.nombre_completo }}</td>
-    <td class="etq">RUT / ID</td><td>{{ evaluado.rut_id }}</td>
+    <td class="etq">Evaluado</td>
+    <td class="val"><strong>{{ evaluado.nombre_completo }}</strong></td>
+    <td class="etq">RUT / ID</td>
+    <td class="val">{{ evaluado.rut_id }}</td>
   </tr>
   <tr>
-    <td class="etq">Sexo / Edad</td><td>{{ sexo_texto }}{% if edad is not none %} · {{ edad }} años{% endif %}</td>
-    <td class="etq">Nacimiento</td><td>{{ fecha_nacimiento }}</td>
+    <td class="etq">Sexo / Edad</td>
+    <td class="val">{{ sexo_texto }}{% if edad is not none %} · {{ edad }} años{% endif %}</td>
+    <td class="etq">Nacimiento</td>
+    <td class="val">{{ fecha_nacimiento }}</td>
   </tr>
   <tr>
-    <td class="etq">Fecha control</td><td>{{ evaluacion.fecha_evaluacion.strftime('%d-%m-%Y %H:%M') }}</td>
-    <td class="etq">Ecuación</td><td>{{ ecuacion_nombre }}</td>
+    <td class="etq">Fecha control</td>
+    <td class="val">{{ evaluacion.fecha_evaluacion.strftime('%d-%m-%Y %H:%M') }}</td>
+    <td class="etq">Ecuación</td>
+    <td class="val">{{ ecuacion_nombre }}</td>
   </tr>
   <tr>
-    <td class="etq">Peso / Estatura</td><td>{{ numero(evaluacion.peso_kg, 1) }} kg · {{ numero(estatura_cm, 1) }} cm</td>
-    <td class="etq">Perímetros</td><td>Cintura {{ numero(evaluacion.perimetro_cintura_cm, 1) }} cm · Cadera {{ numero(evaluacion.perimetro_cadera_cm, 1) }} cm</td>
+    <td class="etq">Peso / Talla</td>
+    <td class="val">{{ numero(evaluacion.peso_kg, 1) }} kg · {{ numero(estatura_cm, 1) }} cm</td>
+    <td class="etq">Perímetros</td>
+    <td class="val">Cintura {{ numero(evaluacion.perimetro_cintura_cm, 1) }} cm · Cadera {{ numero(evaluacion.perimetro_cadera_cm, 1) }} cm</td>
   </tr>
   {% if objetivos_nombres %}
   <tr>
     <td class="etq">Objetivos</td>
-    <td colspan="3"><strong>{{ objetivos_nombres | join(' · ') }}</strong></td>
+    <td colspan="3" style="color:#0e7490;"><strong>{{ objetivos_nombres | join('  ·  ') }}</strong></td>
   </tr>
   {% endif %}
 </table>
@@ -124,38 +341,57 @@
 <h2>Composición corporal</h2>
 <table class="graficos">
   <tr>
-    <td width="42%" align="center">
-      {% if imagen_dona %}<img src="{{ imagen_dona }}" width="175">{% endif %}
+    <td width="40%" align="center">
+      {% if imagen_dona %}<img src="{{ imagen_dona }}" width="162">{% endif %}
     </td>
-    <td width="58%">
-      <div class="caja">
-        <div class="caja-linea">Masa grasa ({{ numero(resultado.pct_masa_grasa, 1) }} %) · <strong>{{ resultado.clasificacion_grasa if resultado else '—' }}</strong></div>
-        <div class="caja-num">{{ numero(resultado.kg_masa_grasa, 1) }} kg</div>
-        <div class="caja-linea" style="margin-top:4pt;">Masa libre de grasa</div>
-        <div class="caja-num">{{ numero(resultado.kg_masa_libre_grasa, 1) }} kg</div>
-        <div class="caja-linea" style="margin-top:4pt;">Exceso estimado sobre umbral saludable</div>
-        <div class="caja-num-warn">{{ numero(resultado.exceso_grasa_kg, 1) }} kg</div>
+    <td width="60%">
+      <div class="caja-comp">
+        <table class="metricas-comp">
+          <tr>
+            <td class="comp-etq">
+              Masa grasa ({{ numero(resultado.pct_masa_grasa, 1) }} %)<br>
+              <strong style="color:#0f172a;">{{ resultado.clasificacion_grasa if resultado else '—' }}</strong>
+            </td>
+            <td class="comp-num">{{ numero(resultado.kg_masa_grasa, 1) }} kg</td>
+          </tr>
+          <tr>
+            <td class="comp-etq">
+              Masa libre de grasa<br>
+              <span style="font-size:7.2pt; color:#64748b;">Tejido magro, óseo y residual</span>
+            </td>
+            <td class="comp-num">{{ numero(resultado.kg_masa_libre_grasa, 1) }} kg</td>
+          </tr>
+          <tr class="ultima">
+            <td class="comp-etq">
+              Exceso sobre umbral saludable<br>
+              <span style="font-size:7.2pt; color:#64748b;">Diferencia respecto a referencia</span>
+            </td>
+            <td class="comp-num-warn">{{ numero(resultado.exceso_grasa_kg, 1) }} kg</td>
+          </tr>
+        </table>
       </div>
     </td>
   </tr>
 </table>
 
 {% if imagen_barra %}
-<h2>Índice de masa corporal</h2>
-<img src="{{ imagen_barra }}" width="460">
+<h2>Índice de masa corporal (IMC)</h2>
+<div class="contenedor-barra">
+  <img src="{{ imagen_barra }}" width="460">
+</div>
 {% endif %}
 
 <h2>Indicadores antropométricos y metabólicos</h2>
 <table class="indicadores">
   <tr>
-    <th>Indicador</th>
-    <th>Valor</th>
-    <th>Referencia / Clasificación</th>
+    <th width="38%">Indicador</th>
+    <th width="22%">Valor</th>
+    <th width="40%">Referencia / Clasificación</th>
   </tr>
   <tr>
     <td>Índice de masa corporal (IMC)</td>
     <td><span class="valor">{{ numero(resultado.imc, 1) }}</span> <span class="clase">kg/m²</span></td>
-    <td>{{ resultado.clasificacion_imc if resultado else '—' }}</td>
+    <td><strong>{{ resultado.clasificacion_imc if resultado else '—' }}</strong></td>
   </tr>
   <tr>
     <td>Índice cintura-cadera (ICC)</td>
@@ -170,7 +406,7 @@
   <tr>
     <td>Tasa Metabólica Basal (TMB)</td>
     <td><span class="valor">{{ numero(resultado.tmb_kcal, 0) }}</span> <span class="clase">kcal/día</span></td>
-    <td>Fórmula Mifflin-St Jeor en reposo</td>
+    <td>Ecuación Mifflin-St Jeor en reposo</td>
   </tr>
   <tr>
     <td>Gasto Energético Total (GET)</td>
@@ -179,13 +415,39 @@
   </tr>
 </table>
 
+{% set contornos_lista = [] %}
+{% if evaluacion.perimetro_cuello_cm %}{% set _ = contornos_lista.append(('Cuello', evaluacion.perimetro_cuello_cm)) %}{% endif %}
+{% if evaluacion.perimetro_torax_cm %}{% set _ = contornos_lista.append(('Tórax / Pecho', evaluacion.perimetro_torax_cm)) %}{% endif %}
+{% if evaluacion.perimetro_brazo_cm %}{% set _ = contornos_lista.append(('Brazo relajado', evaluacion.perimetro_brazo_cm)) %}{% endif %}
+{% if evaluacion.perimetro_brazo_contraido_cm %}{% set _ = contornos_lista.append(('Brazo contraído', evaluacion.perimetro_brazo_contraido_cm)) %}{% endif %}
+{% if evaluacion.perimetro_antebrazo_cm %}{% set _ = contornos_lista.append(('Antebrazo', evaluacion.perimetro_antebrazo_cm)) %}{% endif %}
+{% if evaluacion.perimetro_muslo_medio_cm %}{% set _ = contornos_lista.append(('Muslo medio', evaluacion.perimetro_muslo_medio_cm)) %}{% endif %}
+{% if evaluacion.perimetro_muslo_max_cm %}{% set _ = contornos_lista.append(('Muslo máximo', evaluacion.perimetro_muslo_max_cm)) %}{% endif %}
+{% if evaluacion.perimetro_pantorrilla_cm %}{% set _ = contornos_lista.append(('Pantorrilla', evaluacion.perimetro_pantorrilla_cm)) %}{% endif %}
+
+{% if contornos_lista %}
+<h2>Contornos corporales registrados (cm)</h2>
+<table class="grid-compacta">
+  <tr>
+  {% for nombre_c, valor_c in contornos_lista %}
+    <td width="25%">
+      {{ nombre_c }}: <strong style="color:#0e7490;">{{ numero(valor_c, 1) }} cm</strong>
+    </td>
+    {% if loop.index is divisibleby(4) and not loop.last %}
+  </tr><tr>
+    {% endif %}
+  {% endfor %}
+  </tr>
+</table>
+{% endif %}
+
 {% if zonas_karvonen or pam_mmhg %}
 <h2>Signos vitales y zonas cardíacas (Karvonen)</h2>
 <table class="indicadores">
   <tr>
-    <th>Parámetro / Zona</th>
-    <th>Rango / Valor</th>
-    <th>Aplicación fisiológica</th>
+    <th width="38%">Parámetro / Zona</th>
+    <th width="24%">Rango / Valor</th>
+    <th width="38%">Aplicación fisiológica</th>
   </tr>
   {% if pam_mmhg %}
   <tr>
@@ -197,7 +459,7 @@
   {% if fc_max %}
   <tr>
     <td>Frecuencia Cardíaca (Reposo {{ evaluacion.fc_reposo }} lpm)</td>
-    <td><span class="valor">Máx {{ fc_max }}</span> <span class="clase">lpm · Reserva {{ fc_reserva }} lpm</span></td>
+    <td><span class="valor">Máx {{ fc_max }}</span> <span class="clase">lpm · Res {{ fc_reserva }}</span></td>
     <td>Método Karvonen ajustado por edad</td>
   </tr>
   {% endif %}
@@ -211,30 +473,38 @@
 </table>
 {% endif %}
 
-<h2>Pliegues cutáneos registrados</h2>
-<table class="indicadores">
-  <tr><th>Sitio anatómico</th><th>Valor</th></tr>
+{% if pliegues %}
+<h2>Pliegues cutáneos registrados (mm)</h2>
+<table class="grid-compacta">
+  <tr>
   {% for pliegue in pliegues %}
-  <tr><td>{{ pliegue.nombre }}</td><td>{{ pliegue.valor }} mm</td></tr>
+    <td width="25%">
+      {{ pliegue.nombre }}: <strong style="color:#0e7490;">{{ pliegue.valor }} mm</strong>
+    </td>
+    {% if loop.index is divisibleby(4) and not loop.last %}
+  </tr><tr>
+    {% endif %}
   {% endfor %}
+  </tr>
 </table>
+{% endif %}
 
 <h2>Recomendaciones personalizadas</h2>
 <div class="reco">
   {% for parrafo in recomendaciones %}
-  <p class="{{ 'objetivo' if parrafo.startswith('En base a tu objetivo') else '' }}">{{ parrafo }}</p>
+  <p class="{{ 'objetivo' if parrafo.startswith('Objetivo') or parrafo.startswith('En base a tu objetivo') else ('cierre' if parrafo.startswith('Este informe entrega') else '') }}">{{ parrafo }}</p>
   {% endfor %}
 </div>
 
 {% if evaluacion.observaciones %}
 <h2>Observaciones del evaluador</h2>
-<p>{{ evaluacion.observaciones }}</p>
+<p style="background-color:#f8fafc; border:0.7pt solid #e2e8f0; padding:5pt 7pt;">{{ evaluacion.observaciones }}</p>
 {% endif %}
 
 <div class="firma">
   <div class="linea">
-    {{ config.nombre_profesional if config and config.nombre_profesional else 'Profesional evaluador' }}<br>
-    {{ config.titulo_rol if config and config.titulo_rol else '' }}
+    <strong>{{ config.nombre_profesional if config and config.nombre_profesional else 'Profesional evaluador' }}</strong><br>
+    <span style="color:#64748b; font-size:7.8pt;">{{ config.titulo_rol if config and config.titulo_rol else '' }}</span>
   </div>
 </div>
 

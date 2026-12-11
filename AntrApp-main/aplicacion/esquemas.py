@@ -22,7 +22,14 @@ class EvaluacionEntrada(BaseModel):
     talla_m: Optional[float] = None
     perimetro_cintura_cm: Optional[float] = None
     perimetro_cadera_cm: Optional[float] = None
+    perimetro_cuello_cm: Optional[float] = None
+    perimetro_torax_cm: Optional[float] = None
     perimetro_brazo_cm: Optional[float] = None
+    perimetro_brazo_contraido_cm: Optional[float] = None
+    perimetro_antebrazo_cm: Optional[float] = None
+    perimetro_muslo_medio_cm: Optional[float] = None
+    perimetro_muslo_max_cm: Optional[float] = None
+    perimetro_pantorrilla_cm: Optional[float] = None
     nivel_actividad: str = "moderado"
     fc_reposo: Optional[int] = None
     pas_mmhg: Optional[int] = None

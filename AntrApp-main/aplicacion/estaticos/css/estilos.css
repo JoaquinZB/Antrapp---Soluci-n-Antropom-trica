@@ -1735,3 +1735,9 @@ body.marca-lista .lateral .marca {
   0% { max-width: 0; opacity: 0; transform: translateX(-8px); }
   100% { max-width: 260px; opacity: 1; transform: translateX(0); }
 }
+
+input.input-invalido,
+select.input-invalido {
+  border-color: #ef4444 !important;
+  box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.25) !important;
+}

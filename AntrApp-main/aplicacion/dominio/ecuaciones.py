@@ -54,6 +54,7 @@ class ResultadoCalculo:
     clasificacion_icc: str
     clasificacion_ica: str
     clasificacion_grasa: str
+    peso_kg: float = 0.0
     pam_mmhg: Optional[float] = None
     clasificacion_pa: Optional[str] = None
     fc_max: Optional[int] = None
@@ -329,6 +330,46 @@ def calcular(
     if fc_reposo is not None and edad is None:
         advertencias.append("Ingresa la fecha de nacimiento para calcular las zonas cardíacas de Karvonen.")
 
+    clasif_imc = clasificar_imc(imc)
+    clasif_icc = clasificar_icc(icc, sexo)
+    clasif_ica = clasificar_ica(ica)
+    objetivos_lista = list(objetivos or [])
+
+    if "bajar_grasa" in objetivos_lista and "ganar_musculatura" in objetivos_lista:
+        advertencias.append(
+            "Se marcaron 'Bajar porcentaje de grasa' y 'Ganar musculatura' simultáneamente: "
+            "considera seleccionar 'Recomposición corporal' para un enfoque calórico coherente."
+        )
+
+    if "bajar_grasa" in objetivos_lista and clasif_imc == "Bajo peso":
+        advertencias.append(
+            "Alerta clínica: el evaluado presenta Bajo peso (IMC < 18.5); un déficit calórico para bajar grasa "
+            "está contraindicado. Prioriza soporte nutricional y ganancia de masa magra."
+        )
+
+    if "ganar_musculatura" in objetivos_lista and (clasif_imc == "Obesidad" or clasif_ica == "Riesgo elevado"):
+        advertencias.append(
+            "Criterio clínico: con IMC en rango de obesidad o ICA de riesgo elevado (≥ 0.60), conviene priorizar "
+            "recomposición corporal o déficit moderado antes de iniciar un superávit calórico."
+        )
+
+    if nivel_clave in ("sedentario", "ligero") and efectiva == "faulkner":
+        advertencias.append(
+            "Nota metodológica: el evaluado reporta actividad sedentaria o ligera. Durnin-Womersley suele "
+            "ajustar mejor la densidad corporal en población general que Faulkner (calibrada en sujetos activos)."
+        )
+    elif nivel_clave in ("intenso", "atleta") and efectiva == "durnin_womersley":
+        advertencias.append(
+            "Nota metodológica: en sujetos muy activos o atletas, Faulkner o Yuhasz suelen representar mejor "
+            "la distribución subcutánea que Durnin-Womersley."
+        )
+
+    if pas_mmhg is not None and pad_mmhg is not None and (pas_mmhg >= 140 or pad_mmhg >= 90):
+        advertencias.append(
+            "Presión arterial elevada (≥ 140/90 mmHg): evitar maniobra de Valsalva en fuerza máxima y derivar "
+            "a control médico antes de prescribir ejercicio de alta intensidad (Zona 4)."
+        )
+
     return ResultadoCalculo(
         formula_utilizada=efectiva,
         imc=round(imc, 2),
@@ -342,15 +383,16 @@ def calcular(
         get_kcal=float(get_kcal),
         nivel_actividad=nivel_clave,
         gasto_por_nivel={k: float(v) for k, v in gasto_por_nivel.items()},
-        clasificacion_imc=clasificar_imc(imc),
-        clasificacion_icc=clasificar_icc(icc, sexo),
-        clasificacion_ica=clasificar_ica(ica),
+        clasificacion_imc=clasif_imc,
+        clasificacion_icc=clasif_icc,
+        clasificacion_ica=clasif_ica,
         clasificacion_grasa=clasificar_grasa(pct, sexo) if pct is not None else "Sin datos",
+        peso_kg=round(peso_kg, 2),
         pam_mmhg=pam,
         clasificacion_pa=clasif_pa,
         fc_max=fc_max,
         fc_reserva=fc_res,
         zonas_karvonen=zonas,
-        objetivos=list(objetivos or []),
+        objetivos=objetivos_lista,
         advertencias=advertencias,
     )

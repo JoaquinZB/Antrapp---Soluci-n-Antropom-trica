@@ -9,36 +9,54 @@ from pathlib import Path
 # CAMBIA ESTA CLAVE POR UNA FRASE SECRETA SOLO TUYA ANTES DE COMPILAR EL .EXE
 CLAVE_MAESTRA = "doritoantrapp2026"
 
+_CACHE_ID_EQUIPO: str | None = None
+
 
 def obtener_id_equipo() -> str:
-    """Obtiene un identificador estable del PC Windows (o fallback multiplataforma)."""
+    """Obtiene un identificador estable del PC Windows (sin lanzar ventanas de consola)."""
+    global _CACHE_ID_EQUIPO
+    if _CACHE_ID_EQUIPO is not None:
+        return _CACHE_ID_EQUIPO
+
     bruto = ""
     if platform.system() == "Windows":
         try:
-            salida = subprocess.check_output(
-                [
-                    "reg",
-                    "query",
-                    r"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Cryptography",
-                    "/v",
-                    "MachineGuid",
-                ],
-                stderr=subprocess.DEVNULL,
-                text=True,
-            )
-            for linea in salida.splitlines():
-                if "MachineGuid" in linea:
-                    bruto = linea.split()[-1].strip()
-                    break
+            import winreg
+
+            with winreg.OpenKey(
+                winreg.HKEY_LOCAL_MACHINE,
+                r"SOFTWARE\Microsoft\Cryptography",
+            ) as clave:
+                valor, _ = winreg.QueryValueEx(clave, "MachineGuid")
+                bruto = str(valor).strip()
         except Exception:
-            bruto = ""
+            try:
+                salida = subprocess.check_output(
+                    [
+                        "reg",
+                        "query",
+                        r"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Cryptography",
+                        "/v",
+                        "MachineGuid",
+                    ],
+                    creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
+                    stderr=subprocess.DEVNULL,
+                    text=True,
+                )
+                for linea in salida.splitlines():
+                    if "MachineGuid" in linea:
+                        bruto = linea.split()[-1].strip()
+                        break
+            except Exception:
+                bruto = ""
 
     if not bruto:
         bruto = f"{platform.node()}-{uuid.getnode()}"
 
     digest = hashlib.sha256(bruto.encode("utf-8")).hexdigest().upper()
     # Formato legible tipo: A4F9-88C1-3D20-9B7E
-    return f"{digest[:4]}-{digest[4:8]}-{digest[8:12]}-{digest[12:16]}"
+    _CACHE_ID_EQUIPO = f"{digest[:4]}-{digest[4:8]}-{digest[8:12]}-{digest[12:16]}"
+    return _CACHE_ID_EQUIPO
 
 
 def generar_serial_para_equipo(id_equipo: str) -> str:

@@ -55,6 +55,17 @@ SITIOS_PLIEGUE: dict[str, dict[str, str]] = {
     },
 }
 
+CONTORNOS_OPCIONALES: tuple[dict[str, str], ...] = (
+    {"campo": "perimetro_cuello_cm", "nombre": "Cuello", "ejemplo": "38.0", "rango": "20–65 cm"},
+    {"campo": "perimetro_torax_cm", "nombre": "Tórax / Pecho", "ejemplo": "102.0", "rango": "55–170 cm"},
+    {"campo": "perimetro_brazo_cm", "nombre": "Brazo relajado", "ejemplo": "34.5", "rango": "14–65 cm"},
+    {"campo": "perimetro_brazo_contraido_cm", "nombre": "Brazo contraído", "ejemplo": "37.0", "rango": "15–70 cm"},
+    {"campo": "perimetro_antebrazo_cm", "nombre": "Antebrazo", "ejemplo": "28.5", "rango": "14–50 cm"},
+    {"campo": "perimetro_muslo_medio_cm", "nombre": "Muslo medio", "ejemplo": "56.0", "rango": "30–95 cm"},
+    {"campo": "perimetro_muslo_max_cm", "nombre": "Muslo máximo", "ejemplo": "60.0", "rango": "32–100 cm"},
+    {"campo": "perimetro_pantorrilla_cm", "nombre": "Pantorrilla", "ejemplo": "38.5", "rango": "20–65 cm"},
+)
+
 FAULKNER_SITIOS = ("tricipital", "subescapular", "suprailiaco", "abdominal")
 DW_SITIOS = ("biceps", "tricipital", "subescapular", "suprailiaco")
 SLAUGHTER_SITIOS = ("tricipital", "pantorrilla")
@@ -65,19 +76,20 @@ JP3_SITIOS_F = ("tricipital", "suprailiaco", "muslo_medio")
 ECUACIONES: dict[str, dict] = {
     "faulkner": {
         "nombre": "Faulkner (tricipital, subescapular, suprailíaco, abdominal)",
-        "poblacion": "Adultos activos, fitness y deportistas",
+        "poblacion": "Personas físicamente activas, fitness y deportistas",
         "descripcion": (
-            "Fórmula clásica de 4 pliegues del tronco y brazo. No depende de la edad ni de logaritmos, "
-            "lo que la hace muy estable, rápida y recomendada por defecto para controles periódicos."
+            "Ideal cuando el evaluado entrena de forma regular (actividad moderada, intensa o atleta). "
+            "Usa 4 pliegues del tronco y brazo sin depender de edad ni logaritmos, evitando subestimar "
+            "masa libre de grasa en sujetos activos."
         ),
         "sitios": FAULKNER_SITIOS,
     },
     "durnin_womersley": {
         "nombre": "Durnin-Womersley (bíceps, tricipital, subescapular, suprailíaco)",
-        "poblacion": "Población general adulta (17 a 72 años)",
+        "poblacion": "Población general, sedentaria o actividad ligera (17 a 72 años)",
         "descripcion": (
-            "Calcula la densidad corporal ajustando coeficientes por sexo y rango de edad (convertida a % de grasa "
-            "mediante Siri). Muy utilizada en evaluación clínica y nutricional general."
+            "Recomendada como primera opción en población general, personas sedentarias o con sobrepeso/obesidad. "
+            "Calcula la densidad corporal ajustando coeficientes por sexo y rango etario (convertida luego con Siri)."
         ),
         "sitios": DW_SITIOS,
     },
@@ -85,8 +97,8 @@ ECUACIONES: dict[str, dict] = {
         "nombre": "Slaughter (tricipital, pantorrilla)",
         "poblacion": "Niños y adolescentes (6 a 17 años)",
         "descripcion": (
-            "Diseñada específicamente para población infanto-juvenil diferenciada por sexo. Evita sobrestimar "
-            "el porcentaje graso que ocurre al aplicar fórmulas de adultos en menores en crecimiento."
+            "Específica para población infanto-juvenil diferenciada por sexo. Evita la sobrestimación "
+            "del porcentaje graso que ocurre al aplicar ecuaciones de adultos en menores en crecimiento."
         ),
         "sitios": SLAUGHTER_SITIOS,
     },
@@ -128,27 +140,45 @@ NIVELES_ACTIVIDAD: dict[str, dict] = {
 OBJETIVOS_ENTRENAMIENTO: dict[str, dict[str, str]] = {
     "bajar_grasa": {
         "nombre": "Bajar porcentaje de grasa",
-        "detalle": "Déficit calórico controlado y gasto aeróbico sostenible.",
+        "detalle": (
+            "Déficit calórico moderado (-400 a -500 kcal/día sobre el GET), proteína alta (1.8–2.2 g/kg) "
+            "para proteger masa muscular y cardio aeróbico sostenible en Zona 2. No recomendado si existe bajo peso."
+        ),
     },
     "ganar_musculatura": {
         "nombre": "Ganar musculatura (hipertrofia)",
-        "detalle": "Superávit ligero o normocalórico alto en proteína y tensión mecánica.",
+        "detalle": (
+            "Superávit calórico controlado (+250 kcal/día), 1.6–2.2 g/kg de proteína y sobrecarga progresiva "
+            "en fuerza. Si hay obesidad o cintura elevada, conviene priorizar recomposición primero."
+        ),
     },
     "aumentar_fuerza": {
         "nombre": "Aumentar fuerza máxima",
-        "detalle": "Progresión en básicos multiarticulares, cargas altas y recuperación completa.",
+        "detalle": (
+            "Bloques de 3–6 repeticiones con cargas altas (75–90 % 1RM) en multiarticulares, descansos largos "
+            "(2–4 min) e ingesta normocalórica para sostener el rendimiento del sistema nervioso central."
+        ),
     },
     "mayor_resistencia": {
         "nombre": "Mayor resistencia cardiorrespiratoria",
-        "detalle": "Base aeróbica en Zona 2 combinada con intervalos de umbral.",
+        "detalle": (
+            "Distribución polarizada: 80 % del volumen semanal en Zona 2 (base aeróbica) y 20 % en Zona 3/4, "
+            "con disponibilidad adecuada de carbohidratos alrededor de sesiones prolongadas."
+        ),
     },
     "recomposicion": {
         "nombre": "Recomposición corporal",
-        "detalle": "Perder tejido adiposo manteniendo o subiendo masa libre de grasa.",
+        "detalle": (
+            "Ingesta cercana al mantenimiento (-150 a 0 kcal/día) con aporte proteico alto (1.8–2.2 g/kg) "
+            "y entrenamiento de fuerza. Ideal para principiantes, personas retomando o con sobrepeso leve."
+        ),
     },
     "salud_general": {
         "nombre": "Salud metabólica y bienestar",
-        "detalle": "Control de perímetro abdominal, movilidad y constancia semanal.",
+        "detalle": (
+            "Reducir perímetro abdominal y riesgo cardiometabólico combinando ≥150 min/semana de actividad "
+            "aeróbica moderada, 2 sesiones de fuerza funcional, higiene del sueño y alimentación natural."
+        ),
     },
 }
 
@@ -158,7 +188,14 @@ RANGOS: dict[str, tuple[float, float]] = {
     "talla_m": (1.00, 2.30),
     "perimetro_cintura_cm": (40.0, 180.0),
     "perimetro_cadera_cm": (50.0, 190.0),
+    "perimetro_cuello_cm": (20.0, 65.0),
+    "perimetro_torax_cm": (55.0, 170.0),
     "perimetro_brazo_cm": (14.0, 65.0),
+    "perimetro_brazo_contraido_cm": (15.0, 70.0),
+    "perimetro_antebrazo_cm": (14.0, 50.0),
+    "perimetro_muslo_medio_cm": (30.0, 95.0),
+    "perimetro_muslo_max_cm": (32.0, 100.0),
+    "perimetro_pantorrilla_cm": (20.0, 65.0),
     "fc_reposo": (35.0, 130.0),
     "pas_mmhg": (70.0, 240.0),
     "pad_mmhg": (40.0, 140.0),
