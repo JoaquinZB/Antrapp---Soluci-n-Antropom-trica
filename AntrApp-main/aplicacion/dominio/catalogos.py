@@ -1,3 +1,5 @@
+from typing import Any
+
 SITIOS_PLIEGUE: dict[str, dict[str, str]] = {
     "tricipital": {
         "nombre": "Tricipital",
@@ -55,16 +57,40 @@ SITIOS_PLIEGUE: dict[str, dict[str, str]] = {
     },
 }
 
-CONTORNOS_OPCIONALES: tuple[dict[str, str], ...] = (
-    {"campo": "perimetro_cuello_cm", "nombre": "Cuello", "ejemplo": "38.0", "rango": "20–65 cm"},
-    {"campo": "perimetro_torax_cm", "nombre": "Tórax / Pecho", "ejemplo": "102.0", "rango": "55–170 cm"},
-    {"campo": "perimetro_brazo_cm", "nombre": "Brazo relajado", "ejemplo": "34.5", "rango": "14–65 cm"},
-    {"campo": "perimetro_brazo_contraido_cm", "nombre": "Brazo contraído", "ejemplo": "37.0", "rango": "15–70 cm"},
-    {"campo": "perimetro_antebrazo_cm", "nombre": "Antebrazo", "ejemplo": "28.5", "rango": "14–50 cm"},
-    {"campo": "perimetro_muslo_medio_cm", "nombre": "Muslo medio", "ejemplo": "56.0", "rango": "30–95 cm"},
-    {"campo": "perimetro_muslo_max_cm", "nombre": "Muslo máximo", "ejemplo": "60.0", "rango": "32–100 cm"},
-    {"campo": "perimetro_pantorrilla_cm", "nombre": "Pantorrilla", "ejemplo": "38.5", "rango": "20–65 cm"},
+CONTORNOS_OPCIONALES: tuple[dict[str, Any], ...] = (
+    {"campo": "perimetro_cuello_cm", "nombre": "Cuello", "ejemplo": "38.0", "bilateral": False},
+    {"campo": "perimetro_torax_cm", "nombre": "Tórax / Pecho", "ejemplo": "102.0", "bilateral": False},
+    {"campo": "perimetro_brazo_cm", "nombre": "Brazo relajado", "ejemplo": "34.5", "bilateral": True},
+    {"campo": "perimetro_brazo_contraido_cm", "nombre": "Brazo contraído", "ejemplo": "37.0", "bilateral": True},
+    {"campo": "perimetro_antebrazo_cm", "nombre": "Antebrazo", "ejemplo": "28.5", "bilateral": True},
+    {"campo": "perimetro_muslo_medio_cm", "nombre": "Muslo medio", "ejemplo": "56.0", "bilateral": True},
+    {"campo": "perimetro_muslo_max_cm", "nombre": "Muslo máximo", "ejemplo": "60.0", "bilateral": True},
+    {"campo": "perimetro_pantorrilla_cm", "nombre": "Pantorrilla", "ejemplo": "38.5", "bilateral": True},
 )
+
+LADOS: tuple[tuple[str, str], ...] = (("izq", "Izquierdo"), ("der", "Derecho"))
+
+
+def campo_lado(campo: str, lado: str) -> str:
+    """perimetro_brazo_cm + izq -> perimetro_brazo_izq_cm"""
+    return f"{campo.removesuffix('_cm')}_{lado}_cm"
+
+
+ANAMNESIS_CAMPOS: tuple[dict[str, str], ...] = (
+    {"campo": "motivo_consulta", "nombre": "Motivo de consulta", "ejemplo": "Ej: control de composición corporal, dolor lumbar"},
+    {"campo": "antecedentes_morbidos", "nombre": "Antecedentes mórbidos", "ejemplo": "Ej: hipertensión, diabetes, asma"},
+    {"campo": "medicamentos", "nombre": "Medicamentos", "ejemplo": "Ej: losartán 50 mg/día"},
+    {"campo": "lesiones_cirugias", "nombre": "Lesiones y cirugías", "ejemplo": "Ej: reconstrucción LCA derecha, 2021"},
+    {"campo": "alergias", "nombre": "Alergias", "ejemplo": "Ej: penicilina, látex"},
+    {"campo": "habitos", "nombre": "Hábitos", "ejemplo": "Ej: alcohol ocasional, duerme 7 h"},
+)
+
+TABAQUISMO: dict[str, str] = {
+    "": "No informado",
+    "nunca": "Nunca ha fumado",
+    "exfumador": "Exfumador",
+    "fumador": "Fumador actual",
+}
 
 FAULKNER_SITIOS = ("tricipital", "subescapular", "suprailiaco", "abdominal")
 DW_SITIOS = ("biceps", "tricipital", "subescapular", "suprailiaco")
@@ -200,7 +226,16 @@ RANGOS: dict[str, tuple[float, float]] = {
     "pas_mmhg": (70.0, 240.0),
     "pad_mmhg": (40.0, 140.0),
     "pliegue_mm": (1.0, 80.0),
+    "cigarrillos_dia": (0.1, 100.0),
+    "anios_fumando": (0.1, 90.0),
 }
+
+for _contorno in CONTORNOS_OPCIONALES:
+    _minimo, _maximo = RANGOS[_contorno["campo"]]
+    _contorno["minimo"], _contorno["maximo"] = _minimo, _maximo
+    if _contorno["bilateral"]:
+        for _lado, _ in LADOS:
+            RANGOS[campo_lado(_contorno["campo"], _lado)] = (_minimo, _maximo)
 
 RANGO_EDAD = (6, 100)
 

@@ -13,7 +13,7 @@
       btnElegir.disabled = false;
       if (resp.ok && resp.datos && resp.datos.ruta) {
         inputRuta.value = resp.datos.ruta;
-        if (textoRutaActiva) textoRutaActiva.textContent = resp.datos.ruta;
+        AntrApp.avisar('Presiona "Guardar configuración" para usar esta carpeta', 'ok');
       }
     });
   }
@@ -36,10 +36,9 @@
     });
 
     if (respuesta.ok) {
-      if (textoRutaActiva && inputRuta.value.trim()) {
-        textoRutaActiva.textContent = inputRuta.value.trim();
-      }
-      AntrApp.avisar('Configuración guardada', 'ok');
+      const { ruta_activa: ruta, aviso } = respuesta.datos;
+      if (textoRutaActiva && ruta) textoRutaActiva.textContent = ruta;
+      AntrApp.avisar(aviso || 'Configuración guardada', aviso ? 'error' : 'ok');
     } else {
       AntrApp.avisar('No se pudo guardar la configuración', 'error');
     }

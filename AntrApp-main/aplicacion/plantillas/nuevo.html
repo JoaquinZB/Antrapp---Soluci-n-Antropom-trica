@@ -21,30 +21,43 @@
     color: var(--texto-suave, #64748b);
     margin: -4px 0 10px 0;
   }
-  .grid-4-contornos {
+  .tabla-contornos { display: grid; gap: 8px; margin-bottom: 14px; }
+  .fila-contorno {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: minmax(130px, 1.5fr) minmax(0, 1fr) minmax(0, 1fr) 84px;
     gap: 10px;
+    align-items: center;
   }
-  @media (max-width: 960px) {
-    .grid-4-contornos {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
+  .cabecera-contorno { font-size: 0.75rem; font-weight: 600; color: var(--texto-tenue); }
+  .dif-contorno { text-align: right; font-size: 0.85rem; font-variant-numeric: tabular-nums; color: var(--texto-tenue); }
+  .valor-calculado {
+    display: block;
+    padding: 8px 11px;
+    border-radius: var(--radio-control);
+    background: var(--superficie-2);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
   }
 </style>
 
 <div class="dos-columnas">
-  <form id="formulario-evaluacion" class="formulario" autocomplete="off">
+  <form id="formulario-evaluacion" class="formulario" autocomplete="off" novalidate>
     <input type="hidden" id="evaluado_id" value="{{ evaluado.id if evaluado else '' }}">
-    {% if evaluado %}
-    <div class="banner-control">
-      <span>Nuevo control para <strong>{{ evaluado.nombre_completo }}</strong> ({{ evaluado.rut_id }})</span>
-      <a href="/nuevo" class="link-limpiar">Limpiar ficha</a>
+    <div class="banner-control" id="banner-ficha" {{ '' if evaluado else 'hidden' }}>
+      <span id="banner-texto">{% if evaluado %}Nuevo control para <strong>{{ evaluado.nombre_completo }}</strong> ({{ evaluado.rut_id }}){% endif %}</span>
+      <span class="banner-acciones">
+        <a href="{{ '/historial/%d'|format(evaluado.id) if evaluado else '#' }}" class="link-limpiar" id="banner-ver">Ver ficha</a>
+        <a href="/nuevo" class="link-limpiar">Limpiar ficha</a>
+      </span>
     </div>
-    {% endif %}
+    <div class="banner-aviso" id="banner-aviso" role="status" hidden>
+      <span id="banner-aviso-texto"></span>
+      <button type="button" class="boton chico" id="btn-usar-ficha">Usar esa ficha</button>
+    </div>
 
     <p class="leyenda-obligatoria">
-      Los campos marcados con <span class="req-ast">*</span> son obligatorios para guardar y calcular la evaluación. El resto son opcionales.
+      Los campos marcados con <span class="req-ast">*</span> son obligatorios para guardar y calcular la evaluación. Haz clic en un módulo opcional para abrirlo.
+      <button type="button" class="enlace-boton" id="btn-modulos">Abrir todos</button>
     </p>
 
     <!-- BLOQUE 1: DATOS DEL EVALUADO -->
@@ -94,6 +107,51 @@
       </div>
     </section>
 
+    <!-- BLOQUE 1B: ANAMNESIS -->
+    <details class="grupo modulo" data-modulo>
+      <summary><h2>Anamnesis <span class="etiqueta-opcional">Opcional</span></h2><span class="modulo-estado" data-estado></span></summary>
+      <p class="ayuda-sutil">
+        {% if previa %}Antecedentes precargados del control anterior: revísalos y actualízalos si cambiaron.
+        {% else %}Lo que completes aquí se incluye en la ficha y en el informe PDF.{% endif %}
+      </p>
+      <div class="grid-2">
+        {% for a in anamnesis_campos %}
+        <label class="campo-form">
+          <span class="campo-titulo">{{ a.nombre }}</span>
+          <textarea id="{{ a.campo }}" rows="2" maxlength="1000" data-anamnesis placeholder="{{ a.ejemplo }}">{{ (previa[a.campo] or '') if previa and a.campo != 'motivo_consulta' else '' }}</textarea>
+        </label>
+        {% endfor %}
+      </div>
+      {% set humo = (previa.tabaquismo or '') if previa else '' %}
+      <div class="grid-2">
+        <label class="campo-form">
+          <span class="campo-titulo">Tabaquismo</span>
+          <select id="tabaquismo">
+            {% for clave, nombre in tabaquismo.items() %}
+            <option value="{{ clave }}" {{ 'selected' if clave == humo }}>{{ nombre }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <div class="campo-form" data-solo-fumador>
+          <span class="campo-titulo">IPA (paquetes/año)</span>
+          <output class="valor-calculado" id="ipa_calculado">—</output>
+          <span class="pista-sutil">Cigarrillos al día × años ÷ 20</span>
+        </div>
+      </div>
+      <div class="grid-2" data-solo-fumador>
+        <label class="campo-form">
+          <span class="campo-titulo">Cigarrillos al día</span>
+          <input id="cigarrillos_dia" type="number" step="0.1" min="0.1" max="100" placeholder="10"
+                 value="{{ '%g'|format(previa.cigarrillos_dia) if previa and previa.cigarrillos_dia else '' }}">
+        </label>
+        <label class="campo-form">
+          <span class="campo-titulo">Años fumando</span>
+          <input id="anios_fumando" type="number" step="0.1" min="0.1" max="90" placeholder="15"
+                 value="{{ '%g'|format(previa.anios_fumando) if previa and previa.anios_fumando else '' }}">
+        </label>
+      </div>
+    </details>
+
     <!-- BLOQUE 2: MEDIDAS BÁSICAS OBLIGATORIAS -->
     <section class="grupo">
       <h2>Medidas básicas y actividad</h2>
@@ -137,58 +195,41 @@
     </section>
 
     <!-- BLOQUE 2B: CONTORNOS CORPORALES OPCIONALES -->
-    <section class="grupo">
-      <h2>Contornos corporales (cm) <span class="etiqueta-opcional">Opcional</span></h2>
+    <details class="grupo modulo" data-modulo>
+      <summary><h2>Contornos corporales (cm) <span class="etiqueta-opcional">Opcional</span></h2><span class="modulo-estado" data-estado></span></summary>
       <p class="ayuda-sutil">
         Registra perímetros musculares y del tronco para evaluar hipertrofia o recomposición aunque el peso corporal varíe poco.
       </p>
-      <div class="grid-4-contornos">
-        <label class="campo-form">
-          <span class="campo-titulo">Cuello</span>
-          <input id="perimetro_cuello_cm" type="number" step="0.1" min="20" max="65" placeholder="38.0">
-          <span class="pista-sutil">20–65 cm</span>
-        </label>
-        <label class="campo-form">
-          <span class="campo-titulo">Tórax / Pecho</span>
-          <input id="perimetro_torax_cm" type="number" step="0.1" min="55" max="170" placeholder="102.0">
-          <span class="pista-sutil">55–170 cm</span>
-        </label>
-        <label class="campo-form">
-          <span class="campo-titulo">Brazo relajado</span>
-          <input id="perimetro_brazo_cm" type="number" step="0.1" min="14" max="65" placeholder="34.5">
-          <span class="pista-sutil">14–65 cm</span>
-        </label>
-        <label class="campo-form">
-          <span class="campo-titulo">Brazo contraído</span>
-          <input id="perimetro_brazo_contraido_cm" type="number" step="0.1" min="15" max="70" placeholder="37.0">
-          <span class="pista-sutil">15–70 cm</span>
-        </label>
-        <label class="campo-form">
-          <span class="campo-titulo">Antebrazo</span>
-          <input id="perimetro_antebrazo_cm" type="number" step="0.1" min="14" max="50" placeholder="28.5">
-          <span class="pista-sutil">14–50 cm</span>
-        </label>
-        <label class="campo-form">
-          <span class="campo-titulo">Muslo medio</span>
-          <input id="perimetro_muslo_medio_cm" type="number" step="0.1" min="30" max="95" placeholder="56.0">
-          <span class="pista-sutil">30–95 cm</span>
-        </label>
-        <label class="campo-form">
-          <span class="campo-titulo">Muslo máximo</span>
-          <input id="perimetro_muslo_max_cm" type="number" step="0.1" min="32" max="100" placeholder="60.0">
-          <span class="pista-sutil">32–100 cm</span>
-        </label>
-        <label class="campo-form">
-          <span class="campo-titulo">Pantorrilla</span>
-          <input id="perimetro_pantorrilla_cm" type="number" step="0.1" min="20" max="65" placeholder="38.5">
-          <span class="pista-sutil">20–65 cm</span>
-        </label>
+      <div class="tabla-contornos">
+        <div class="fila-contorno cabecera-contorno" aria-hidden="true">
+          <span>Contorno</span><span>Izquierdo</span><span>Derecho</span><span class="dif-contorno">Dif. (D − I)</span>
+        </div>
+        {% for c in contornos if c.bilateral %}
+        <div class="fila-contorno" data-bilateral>
+          <span class="campo-titulo">{{ c.nombre }} <small class="opc-txt">{{ '%g'|format(c.minimo) }}–{{ '%g'|format(c.maximo) }}</small></span>
+          {% for lado, nombre_lado in lados %}
+          <input id="{{ campo_lado(c.campo, lado) }}" type="number" step="0.1" min="{{ c.minimo }}" max="{{ c.maximo }}"
+                 data-contorno data-lado="{{ lado }}" placeholder="{{ c.ejemplo }}"
+                 aria-label="{{ c.nombre }}, lado {{ nombre_lado|lower }} (cm)">
+          {% endfor %}
+          <span class="dif-contorno" data-diferencia>—</span>
+        </div>
+        {% endfor %}
       </div>
-    </section>
+      <div class="grid-2">
+        {% for c in contornos if not c.bilateral %}
+        <label class="campo-form">
+          <span class="campo-titulo">{{ c.nombre }}</span>
+          <input id="{{ c.campo }}" type="number" step="0.1" min="{{ c.minimo }}" max="{{ c.maximo }}" data-contorno placeholder="{{ c.ejemplo }}">
+          <span class="pista-sutil">{{ '%g'|format(c.minimo) }}–{{ '%g'|format(c.maximo) }} cm</span>
+        </label>
+        {% endfor %}
+      </div>
+    </details>
 
     <!-- BLOQUE 3: ECUACIÓN Y PLIEGUES CUTÁNEOS -->
-    <section class="grupo">
-      <h2>Ecuación y pliegues cutáneos (mm) <span class="etiqueta-opcional">Opcional</span></h2>
+    <details class="grupo modulo" data-modulo>
+      <summary><h2>Ecuación y pliegues cutáneos (mm) <span class="etiqueta-opcional">Opcional</span></h2><span class="modulo-estado" data-estado></span></summary>
       <label class="campo-form">
         <span class="campo-titulo">Ecuación de cálculo</span>
         <select id="ecuacion">
@@ -222,11 +263,11 @@
           Mostrar todos los pliegues (9 sitios)
         </button>
       </div>
-    </section>
+    </details>
 
     <!-- BLOQUE 4: SIGNOS VITALES Y ZONAS DE ENTRENAMIENTO -->
-    <section class="grupo">
-      <h2>Signos vitales y frecuencia cardíaca <span class="etiqueta-opcional">Opcional</span></h2>
+    <details class="grupo modulo" data-modulo>
+      <summary><h2>Signos vitales, PAM y frecuencia cardíaca <span class="etiqueta-opcional">Opcional</span></h2><span class="modulo-estado" data-estado></span></summary>
       <p class="ayuda-sutil">
         Permite evaluar la presión arterial media (PAM) y calcular tus <strong>zonas de entrenamiento aeróbico (Z1 a Z4 en lpm)</strong> mediante el método Karvonen. Para calcular las zonas cardíacas se requiere la <strong>FC en reposo</strong> y la <strong>fecha de nacimiento</strong>.
       </p>
@@ -247,11 +288,18 @@
           <span class="pista-sutil">Presión baja (40–140)</span>
         </label>
       </div>
-    </section>
+      <div class="grid-1">
+        <div class="campo-form">
+          <span class="campo-titulo">Presión arterial media · PAM (mmHg)</span>
+          <output class="valor-calculado" id="pam_calculada">—</output>
+          <span class="pista-sutil">Se calcula sola: PAD + (PAS − PAD) ÷ 3 · Rango habitual: 70–100 mmHg</span>
+        </div>
+      </div>
+    </details>
 
     <!-- BLOQUE 5: OBJETIVOS DEL EVALUADO -->
-    <section class="grupo">
-      <h2>Objetivos del evaluado <span class="etiqueta-opcional">Opcional · Combinables</span></h2>
+    <details class="grupo modulo" data-modulo>
+      <summary><h2>Objetivos del evaluado <span class="etiqueta-opcional">Opcional · Combinables</span></h2><span class="modulo-estado" data-estado></span></summary>
       <p class="ayuda-sutil">Marca uno o varios objetivos para incluir metas calóricas y pautas de entrenamiento personalizadas en el reporte.</p>
       <div class="lista-objetivos" id="rejilla-objetivos">
         {% for clave, obj in objetivos_entrenamiento.items() %}
@@ -264,21 +312,21 @@
         </label>
         {% endfor %}
       </div>
-    </section>
+    </details>
 
     <!-- BLOQUE 6: OBSERVACIONES -->
-    <section class="grupo">
+    <details class="grupo modulo" data-modulo>
+      <summary><h2>Observaciones del evaluador <span class="etiqueta-opcional">Opcional</span></h2><span class="modulo-estado" data-estado></span></summary>
       <label class="campo-form">
-        <span class="campo-titulo">Observaciones del evaluador <small class="opc-txt">(opcional)</small></span>
-        <textarea id="observaciones" rows="3" placeholder="Notas clínicas, postura, hidratación, observaciones del control…"></textarea>
+        <textarea id="observaciones" aria-label="Observaciones del evaluador" rows="3" placeholder="Notas clínicas, postura, hidratación, observaciones del control…"></textarea>
       </label>
-    </section>
+    </details>
 
     <div id="alertas" class="alertas" hidden></div>
 
     <div class="acciones-form">
       <button type="submit" class="boton primario" id="btn-guardar">Guardar evaluación y abrir PDF</button>
-      <a id="enlace-pdf" class="boton" hidden>Abrir / descargar PDF</a>
+      <a id="enlace-pdf" class="boton" data-abrir-pdf hidden>Abrir PDF</a>
       <button type="button" class="boton" data-abrir-carpeta>Abrir carpeta</button>
     </div>
   </form>
@@ -346,6 +394,19 @@
           <dt>Gasto energético total (GET)</dt>
           <dd><strong id="res-get">—</strong> <small>kcal/día</small></dd>
           <span class="clase" id="res-nivel-label">Actividad moderada</span>
+        </div>
+      </dl>
+
+      <dl class="indicadores" id="bloque-clinico" hidden>
+        <div id="ind-pam">
+          <dt>Presión arterial media (PAM)</dt>
+          <dd><strong id="res-pam">—</strong> <small>mmHg</small></dd>
+          <span class="clase" id="res-clase-pam"></span>
+        </div>
+        <div id="ind-ipa">
+          <dt>Tabaquismo (IPA)</dt>
+          <dd><strong id="res-ipa">—</strong> <small>paquetes/año</small></dd>
+          <span class="clase" id="res-clase-ipa"></span>
         </div>
       </dl>
 

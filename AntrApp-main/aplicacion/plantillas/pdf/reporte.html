@@ -5,7 +5,9 @@
 <style>
   @page {
     size: A4;
-    margin: 1.3cm 1.4cm 1.5cm 1.4cm;
+    /* Nota legal y créditos van en un marco fijo: se repiten en cada hoja y nunca quedan solos en una. */
+    @frame contenido { left: 1.4cm; top: 1.3cm; width: 18.2cm; height: 26.0cm; }
+    @frame pie { -pdf-frame-content: pie-fijo; left: 1.4cm; top: 27.4cm; width: 18.2cm; height: 1.9cm; }
   }
   body {
     font-family: Helvetica, Arial, sans-serif;
@@ -26,16 +28,7 @@
     padding-bottom: 7pt;
   }
   td.celda-logo {
-    width: 58pt;
-    padding-right: 12pt;
-  }
-  .marco-logo {
-    width: 50pt;
-    height: 50pt;
-    border: 1pt solid #cbd5e1;
-    background-color: #f8fafc;
-    text-align: center;
-    padding: 2pt;
+    padding-right: 8pt;
   }
   td.celda-profesional {
     padding-left: 4pt;
@@ -108,6 +101,11 @@
     letter-spacing: 0.6pt;
     border-bottom: 1pt solid #bae6fd;
     padding-bottom: 2pt;
+    page-break-after: avoid;
+  }
+  /* Un título nunca queda al pie de la hoja separado de su tabla, ni una tabla partida en dos. */
+  table.datos, table.graficos, table.indicadores, table.grid-compacta, .contenedor-barra {
+    page-break-inside: avoid;
   }
 
   /* Tabla de datos del evaluado */
@@ -245,15 +243,24 @@
     color: #0f172a;
   }
   .reco p.cierre {
+    -pdf-keep-with-next: true; /* la firma no queda sola en otra hoja */
     font-size: 7.5pt;
     color: #64748b;
     font-style: italic;
     margin-top: 4pt;
   }
 
+  /* Un párrafo por línea: si no caben, se reparten y la última acompaña a la firma. */
+  p.observacion {
+    margin: 0;
+    padding: 1.5pt 7pt;
+    background-color: #f8fafc;
+  }
+  p.ultima { -pdf-keep-with-next: true; }
+
   /* Firma y pie */
   .firma {
-    margin-top: 18pt;
+    margin-top: 12pt;
     font-size: 8.4pt;
   }
   .firma .linea {
@@ -262,27 +269,42 @@
     padding-top: 4pt;
     color: #334155;
   }
+  /* Pie: en segundo plano, sin competir con el informe */
   .pie {
-    margin-top: 10pt;
-    border-top: 0.8pt solid #cbd5e1;
+    border-top: 0.5pt solid #e2e8f0;
     padding-top: 5pt;
-    font-size: 7pt;
-    color: #64748b;
+    font-size: 6.2pt;
+    color: #94a3b8;
     line-height: 1.35;
   }
+  .creditos {
+    margin-top: 3pt;
+    font-size: 7.6pt;
+    color: #475569;
+    text-align: center;
+  }
+  .creditos a { color: #475569; text-decoration: none; }
+  .creditos strong { color: #0e7490; }
 </style>
 </head>
 <body>
 
+<div id="pie-fijo">
+<div class="pie">
+  Documento generado localmente por AntrApp el {{ fecha_emision }}. No se transmitió ningún dato a internet.
+  Las recomendaciones son de carácter educativo y orientativo; este informe no constituye diagnóstico médico.
+  Datos biométricos resguardados conforme a la Ley N° 19.628.
+</div>
+<div class="creditos">
+  AntrApp es una aplicación desarrollada por <strong>{{ autor_nombre }}</strong> · Contacto: <a href="mailto:{{ autor_correo }}">{{ autor_correo }}</a>
+</div>
+</div>
+
 <table class="cabecera">
   <tr>
-    {% if imagen_logo %}
-    <td class="celda-logo">
-      <div class="marco-logo">
-        <img src="{{ imagen_logo }}" style="max-height:46pt; max-width:46pt; width:auto; height:auto;">
-      </div>
+    <td class="celda-logo" width="{{ logo.ancho + 14 }}pt">
+      <img src="{{ logo.uri }}" style="width:{{ logo.ancho }}pt; height:{{ logo.alto }}pt;">
     </td>
-    {% endif %}
     <td class="celda-profesional">
       {% if config and config.nombre_profesional %}
         <div class="prof-nombre">{{ config.nombre_profesional }}</div>
@@ -338,6 +360,18 @@
   {% endif %}
 </table>
 
+{% if anamnesis %}
+<h2>Anamnesis</h2>
+<table class="datos">
+  {% for a in anamnesis %}
+  <tr>
+    <td width="22%" style="color:#64748b; font-weight:bold; font-size:7.7pt;">{{ a.nombre }}</td>
+    <td width="78%">{% for linea in a.texto.splitlines() %}{{ linea }}{% if not loop.last %}<br>{% endif %}{% endfor %}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% endif %}
+
 <h2>Composición corporal</h2>
 <table class="graficos">
   <tr>
@@ -377,7 +411,7 @@
 {% if imagen_barra %}
 <h2>Índice de masa corporal (IMC)</h2>
 <div class="contenedor-barra">
-  <img src="{{ imagen_barra }}" width="460">
+  <img src="{{ imagen_barra }}" width="370">
 </div>
 {% endif %}
 
@@ -415,23 +449,32 @@
   </tr>
 </table>
 
-{% set contornos_lista = [] %}
-{% if evaluacion.perimetro_cuello_cm %}{% set _ = contornos_lista.append(('Cuello', evaluacion.perimetro_cuello_cm)) %}{% endif %}
-{% if evaluacion.perimetro_torax_cm %}{% set _ = contornos_lista.append(('Tórax / Pecho', evaluacion.perimetro_torax_cm)) %}{% endif %}
-{% if evaluacion.perimetro_brazo_cm %}{% set _ = contornos_lista.append(('Brazo relajado', evaluacion.perimetro_brazo_cm)) %}{% endif %}
-{% if evaluacion.perimetro_brazo_contraido_cm %}{% set _ = contornos_lista.append(('Brazo contraído', evaluacion.perimetro_brazo_contraido_cm)) %}{% endif %}
-{% if evaluacion.perimetro_antebrazo_cm %}{% set _ = contornos_lista.append(('Antebrazo', evaluacion.perimetro_antebrazo_cm)) %}{% endif %}
-{% if evaluacion.perimetro_muslo_medio_cm %}{% set _ = contornos_lista.append(('Muslo medio', evaluacion.perimetro_muslo_medio_cm)) %}{% endif %}
-{% if evaluacion.perimetro_muslo_max_cm %}{% set _ = contornos_lista.append(('Muslo máximo', evaluacion.perimetro_muslo_max_cm)) %}{% endif %}
-{% if evaluacion.perimetro_pantorrilla_cm %}{% set _ = contornos_lista.append(('Pantorrilla', evaluacion.perimetro_pantorrilla_cm)) %}{% endif %}
-
-{% if contornos_lista %}
+{% if contornos.bilaterales or contornos.unicos %}
 <h2>Contornos corporales registrados (cm)</h2>
+{% if contornos.bilaterales %}
+<table class="indicadores">
+  <tr>
+    <th width="40%">Contorno</th>
+    <th width="20%">Izquierdo</th>
+    <th width="20%">Derecho</th>
+    <th width="20%">Diferencia (D - I)</th>
+  </tr>
+  {% for c in contornos.bilaterales %}
+  <tr>
+    <td>{{ c.nombre }}</td>
+    <td><strong>{{ numero(c.izq, 1) }}</strong></td>
+    <td><strong>{{ numero(c.der, 1) }}</strong></td>
+    <td>{{ '%+.1f'|format(c.diferencia) if c.diferencia is not none else '—' }}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% endif %}
+{% if contornos.unicos %}
 <table class="grid-compacta">
   <tr>
-  {% for nombre_c, valor_c in contornos_lista %}
+  {% for c in contornos.unicos %}
     <td width="25%">
-      {{ nombre_c }}: <strong style="color:#0e7490;">{{ numero(valor_c, 1) }} cm</strong>
+      {{ c.nombre }}{{ ' (sin lado)' if c.sin_lado }}: <strong style="color:#0e7490;">{{ numero(c.valor, 1) }} cm</strong>
     </td>
     {% if loop.index is divisibleby(4) and not loop.last %}
   </tr><tr>
@@ -440,22 +483,37 @@
   </tr>
 </table>
 {% endif %}
+{% endif %}
 
-{% if zonas_karvonen or pam_mmhg %}
-<h2>Signos vitales y zonas cardíacas (Karvonen)</h2>
+{% if pam_mmhg %}
+<h2>Presión arterial</h2>
+<table class="indicadores">
+  <tr>
+    <th width="38%">Parámetro</th>
+    <th width="24%">Valor</th>
+    <th width="38%">Referencia / Clasificación</th>
+  </tr>
+  <tr>
+    <td>Presión arterial (PAS/PAD)</td>
+    <td><span class="valor">{{ evaluacion.pas_mmhg }}/{{ evaluacion.pad_mmhg }}</span> <span class="clase">mmHg</span></td>
+    <td>{{ clasificacion_pa }}</td>
+  </tr>
+  <tr>
+    <td>Presión arterial media (PAM)</td>
+    <td><span class="valor">{{ numero(pam_mmhg, 1) }}</span> <span class="clase">mmHg</span></td>
+    <td>{{ clasificacion_pam }}</td>
+  </tr>
+</table>
+{% endif %}
+
+{% if zonas_karvonen %}
+<h2>Zonas cardíacas de entrenamiento (Karvonen)</h2>
 <table class="indicadores">
   <tr>
     <th width="38%">Parámetro / Zona</th>
     <th width="24%">Rango / Valor</th>
     <th width="38%">Aplicación fisiológica</th>
   </tr>
-  {% if pam_mmhg %}
-  <tr>
-    <td>Presión Arterial ({{ evaluacion.pas_mmhg }}/{{ evaluacion.pad_mmhg }} mmHg)</td>
-    <td><span class="valor">PAM {{ pam_mmhg }}</span> <span class="clase">mmHg</span></td>
-    <td>{{ clasificacion_pa }}</td>
-  </tr>
-  {% endif %}
   {% if fc_max %}
   <tr>
     <td>Frecuencia Cardíaca (Reposo {{ evaluacion.fc_reposo }} lpm)</td>
@@ -498,7 +556,9 @@
 
 {% if evaluacion.observaciones %}
 <h2>Observaciones del evaluador</h2>
-<p style="background-color:#f8fafc; border:0.7pt solid #e2e8f0; padding:5pt 7pt;">{{ evaluacion.observaciones }}</p>
+{% for linea in evaluacion.observaciones.splitlines() %}
+<p class="observacion{{ ' ultima' if loop.last }}">{{ linea or '\u00a0' }}</p>
+{% endfor %}
 {% endif %}
 
 <div class="firma">
@@ -508,11 +568,7 @@
   </div>
 </div>
 
-<div class="pie">
-  Documento generado localmente por AntrApp el {{ fecha_emision }}. No se transmitió ningún dato a internet.
-  Las recomendaciones son de carácter educativo y orientativo; este informe no constituye diagnóstico médico.
-  Datos biométricos resguardados conforme a la Ley N° 19.628.
-</div>
+
 
 </body>
 </html>

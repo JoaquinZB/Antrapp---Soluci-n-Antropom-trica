@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from typing import Optional
 
-from sqlalchemy import DateTime, event, inspect, text
+from sqlalchemy import DateTime
 from sqlmodel import Field, SQLModel
 
 
@@ -46,12 +46,33 @@ class Evaluacion(SQLModel, table=True):
     perimetro_muslo_medio_cm: Optional[float] = None
     perimetro_muslo_max_cm: Optional[float] = None
     perimetro_pantorrilla_cm: Optional[float] = None
+    perimetro_brazo_izq_cm: Optional[float] = None
+    perimetro_brazo_der_cm: Optional[float] = None
+    perimetro_brazo_contraido_izq_cm: Optional[float] = None
+    perimetro_brazo_contraido_der_cm: Optional[float] = None
+    perimetro_antebrazo_izq_cm: Optional[float] = None
+    perimetro_antebrazo_der_cm: Optional[float] = None
+    perimetro_muslo_medio_izq_cm: Optional[float] = None
+    perimetro_muslo_medio_der_cm: Optional[float] = None
+    perimetro_muslo_max_izq_cm: Optional[float] = None
+    perimetro_muslo_max_der_cm: Optional[float] = None
+    perimetro_pantorrilla_izq_cm: Optional[float] = None
+    perimetro_pantorrilla_der_cm: Optional[float] = None
     nivel_actividad: str = "moderado"
     fc_reposo: Optional[int] = None
     pas_mmhg: Optional[int] = None
     pad_mmhg: Optional[int] = None
     objetivos: str = ""
     observaciones: str = ""
+    motivo_consulta: str = ""
+    antecedentes_morbidos: str = ""
+    medicamentos: str = ""
+    lesiones_cirugias: str = ""
+    alergias: str = ""
+    habitos: str = ""
+    tabaquismo: str = ""
+    cigarrillos_dia: Optional[float] = None
+    anios_fumando: Optional[float] = None
 
 
 class Pliegue(SQLModel, table=True):
@@ -86,24 +107,3 @@ class Resultado(SQLModel, table=True):
     clasificacion_grasa: str = ""
     recomendaciones: str = ""
 
-
-_COLUMNAS_CONTORNOS = (
-    "perimetro_cuello_cm",
-    "perimetro_torax_cm",
-    "perimetro_brazo_contraido_cm",
-    "perimetro_antebrazo_cm",
-    "perimetro_muslo_medio_cm",
-    "perimetro_muslo_max_cm",
-    "perimetro_pantorrilla_cm",
-)
-
-
-@event.listens_for(SQLModel.metadata, "after_create")
-def _migrar_columnas_contornos(target, connection, **kw) -> None:
-    inspector = inspect(connection)
-    if "evaluacion" not in inspector.get_table_names():
-        return
-    existentes = {col["name"] for col in inspector.get_columns("evaluacion")}
-    for columna in _COLUMNAS_CONTORNOS:
-        if columna not in existentes:
-            connection.execute(text(f"ALTER TABLE evaluacion ADD COLUMN {columna} FLOAT"))

@@ -14,6 +14,8 @@ quedan en el computador donde se ejecuta.
 - IMC, índice cintura-cadera, Faulkner (1986), Durnin-Womersley (1974) y Siri (1961).
 - Recomendaciones educativas por indicador.
 - Reporte PDF con gráficos de composición corporal e IMC.
+- Anamnesis opcional con índice paquetes/año (IPA).
+- Contornos por lado (izquierdo/derecho), PAM y zonas de Karvonen.
 - Historial, evolución entre controles y re-emisión de informes.
 - Configuración del profesional y respaldo manual de la base.
 
@@ -40,12 +42,6 @@ pip install -r requirements.txt
 python run.py
 ```
 
-Para abrirlo en el navegador en lugar de la ventana nativa:
-
-```bash
-python -m aplicacion.escritorio --web
-```
-
 ## Pruebas
 
 ```bash
@@ -55,7 +51,7 @@ python -m pytest pruebas -q
 ## Generar el ejecutable
 
 ```powershell
-pyinstaller build/antrapp.spec --noconfirm
+pyinstaller AntrApp.spec --noconfirm
 ```
 
 El resultado queda en `dist\AntrApp\AntrApp.exe`.
@@ -65,6 +61,10 @@ El resultado queda en `dist\AntrApp\AntrApp.exe`.
 La estructura completa —árbol de carpetas, modelo de datos, ecuaciones,
 endpoints, trazabilidad de requerimientos y resolución de problemas— está en
 [`ESTRUCTURA.md`](ESTRUCTURA.md).
+
+## Créditos
+
+Desarrollado por Joaquín Zapata Bustos · Joaquinzabu@gmail.com
 
 ## Alcance
 

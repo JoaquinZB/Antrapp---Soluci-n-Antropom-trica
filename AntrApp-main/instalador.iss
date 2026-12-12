@@ -1,6 +1,6 @@
 #define MyAppName "AntrApp"
-#define MyAppVersion "1.0.0"
-#define MyAppPublisher "Zheicurity Apps"
+#define MyAppVersion "1.2.1"
+#define MyAppPublisher "Joaquin Zapata Bustos"
 #define MyAppExeName "AntrApp.exe"
 
 [Setup]

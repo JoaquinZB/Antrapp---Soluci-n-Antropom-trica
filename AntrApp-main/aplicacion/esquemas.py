@@ -11,6 +11,7 @@ class PliegueEntrada(BaseModel):
 
 class EvaluacionEntrada(BaseModel):
     evaluado_id: Optional[int] = None
+    confirmar_duplicado: bool = False
     rut_id: str = ""
     nombre_completo: str = ""
     fecha_nacimiento: Optional[date] = None
@@ -30,6 +31,18 @@ class EvaluacionEntrada(BaseModel):
     perimetro_muslo_medio_cm: Optional[float] = None
     perimetro_muslo_max_cm: Optional[float] = None
     perimetro_pantorrilla_cm: Optional[float] = None
+    perimetro_brazo_izq_cm: Optional[float] = None
+    perimetro_brazo_der_cm: Optional[float] = None
+    perimetro_brazo_contraido_izq_cm: Optional[float] = None
+    perimetro_brazo_contraido_der_cm: Optional[float] = None
+    perimetro_antebrazo_izq_cm: Optional[float] = None
+    perimetro_antebrazo_der_cm: Optional[float] = None
+    perimetro_muslo_medio_izq_cm: Optional[float] = None
+    perimetro_muslo_medio_der_cm: Optional[float] = None
+    perimetro_muslo_max_izq_cm: Optional[float] = None
+    perimetro_muslo_max_der_cm: Optional[float] = None
+    perimetro_pantorrilla_izq_cm: Optional[float] = None
+    perimetro_pantorrilla_der_cm: Optional[float] = None
     nivel_actividad: str = "moderado"
     fc_reposo: Optional[int] = None
     pas_mmhg: Optional[int] = None
@@ -38,6 +51,15 @@ class EvaluacionEntrada(BaseModel):
     pliegues: list[PliegueEntrada] = Field(default_factory=list)
     ecuacion: str = "faulkner"
     observaciones: str = ""
+    motivo_consulta: str = ""
+    antecedentes_morbidos: str = ""
+    medicamentos: str = ""
+    lesiones_cirugias: str = ""
+    alergias: str = ""
+    habitos: str = ""
+    tabaquismo: Literal["", "nunca", "exfumador", "fumador"] = ""
+    cigarrillos_dia: Optional[float] = None
+    anios_fumando: Optional[float] = None
 
 
 class ConfiguracionEntrada(BaseModel):

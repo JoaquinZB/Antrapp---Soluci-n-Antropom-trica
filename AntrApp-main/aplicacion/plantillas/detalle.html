@@ -35,7 +35,7 @@
 <section class="bloque">
   <div class="bloque-titulo">
     <h2>Evolución entre controles</h2>
-    <a class="enlace" href="/api/evaluaciones/{{ ultima.evaluacion.id }}/pdf">Descargar último PDF</a>
+    <a class="enlace" data-abrir-pdf href="/api/evaluaciones/{{ ultima.evaluacion.id }}/pdf">Abrir último PDF</a>
   </div>
 
   <table class="tabla">
@@ -68,7 +68,7 @@
         <td>{{ '%.3f'|format(ficha.resultado.ica) if ficha.resultado and ficha.resultado.ica else '—' }}</td>
         <td>{{ '%.0f'|format(ficha.resultado.get_kcal) if ficha.resultado and ficha.resultado.get_kcal else '—' }}</td>
         <td class="derecha acciones-fila">
-          <a class="boton chico" href="/api/evaluaciones/{{ ficha.evaluacion.id }}/pdf">PDF</a>
+          <a class="boton chico" data-abrir-pdf href="/api/evaluaciones/{{ ficha.evaluacion.id }}/pdf">PDF</a>
           <button type="button"
                   class="boton chico peligro"
                   data-eliminar-eval="{{ ficha.evaluacion.id }}"
@@ -81,6 +81,88 @@
     </tbody>
   </table>
 </section>
+
+{% if seguimiento %}
+<section class="bloque" id="seguimiento">
+  <div class="bloque-titulo"><h2>Seguimiento entre controles</h2></div>
+  <div class="seg-controles">
+    <label>Desde <select id="seg-desde"></select></label>
+    <label>Hasta <select id="seg-hasta"></select></label>
+    <button type="button" class="boton chico" id="seg-anterior">Último vs. anterior</button>
+    <button type="button" class="boton chico" id="seg-inicio">Desde el primer control</button>
+  </div>
+  <div class="seg-columnas">
+    <div class="seg-tabla-caja">
+      <table class="tabla seg-tabla">
+        <thead><tr><th>Medida</th><th class="derecha" id="seg-col-desde"></th><th class="derecha" id="seg-col-hasta"></th><th class="derecha">Cambio</th></tr></thead>
+        <tbody id="seg-tabla"></tbody>
+      </table>
+    </div>
+    <div class="seg-lateral">
+      <div class="seg-figura">
+        <div class="seg-cabecera"><strong id="seg-titulo"></strong><span id="seg-leyenda" class="seg-leyenda"></span></div>
+        <p class="ayuda">Haz clic en una medida de la tabla para ver su evolución.</p>
+        <div class="seg-lienzo"><div id="seg-grafico"></div><div id="seg-tooltip" class="seg-tooltip" hidden></div></div>
+      </div>
+      <p class="seg-aviso" id="seg-aviso" hidden></p>
+      <h3>Cambios en antecedentes y objetivos</h3>
+      <div id="seg-textos"></div>
+    </div>
+  </div>
+  <script type="application/json" id="datos-seguimiento">{{ seguimiento|tojson }}</script>
+</section>
+{% else %}
+<section class="bloque">
+  <h2>Seguimiento entre controles</h2>
+  <p class="ayuda" style="margin:0;">Cuando registres un segundo control podrás comparar aquí todos los cambios.</p>
+</section>
+{% endif %}
+
+{% if anamnesis %}
+<section class="bloque">
+  <div class="bloque-titulo"><h2>Anamnesis del último control</h2></div>
+  <dl class="datos">
+    {% for a in anamnesis %}
+    <dt>{{ a.nombre }}</dt>
+    <dd style="white-space: pre-line;">{{ a.texto }}</dd>
+    {% endfor %}
+  </dl>
+</section>
+{% endif %}
+
+{% if ultima.resultado and ultima.resultado.pam_mmhg %}
+<section class="bloque">
+  <div class="bloque-titulo"><h2>Presión arterial del último control</h2></div>
+  <dl class="datos">
+    <dt>Presión arterial (PAS/PAD)</dt>
+    <dd>{{ ultima.evaluacion.pas_mmhg }}/{{ ultima.evaluacion.pad_mmhg }} mmHg</dd>
+    <dt>Presión arterial media (PAM)</dt>
+    <dd>{{ '%.1f'|format(ultima.resultado.pam_mmhg) }} mmHg · {{ pam_clasificacion }}</dd>
+  </dl>
+</section>
+{% endif %}
+
+{% if contornos.unicos or contornos.bilaterales %}
+<section class="bloque">
+  <div class="bloque-titulo"><h2>Contornos del último control (cm)</h2></div>
+  <table class="tabla">
+    <thead><tr><th>Contorno</th><th>Izquierdo</th><th>Derecho</th><th>Diferencia (D − I)</th></tr></thead>
+    <tbody>
+      {% for c in contornos.bilaterales %}
+      <tr>
+        <td>{{ c.nombre }}</td>
+        <td>{{ '%.1f'|format(c.izq) if c.izq is not none else '—' }}</td>
+        <td>{{ '%.1f'|format(c.der) if c.der is not none else '—' }}</td>
+        <td>{{ '%+.1f'|format(c.diferencia) if c.diferencia is not none else '—' }}</td>
+      </tr>
+      {% endfor %}
+      {% for c in contornos.unicos %}
+      <tr><td>{{ c.nombre }}{{ ' (sin lado)' if c.sin_lado }}</td><td colspan="3">{{ '%.1f'|format(c.valor) }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
 
 {% if ultima.resultado and ultima.resultado.recomendaciones %}
 <section class="bloque">
@@ -142,6 +224,7 @@
 {% endblock %}
 
 {% block scripts %}
+{% if seguimiento %}<script src="/estaticos/js/seguimiento.js"></script>{% endif %}
 <script>
   document.getElementById('btn-abrir-carpeta-det')?.addEventListener('click', () => {
     AntrApp.publicar('/api/reportes/abrir-carpeta', {});
@@ -202,7 +285,7 @@
   });
 
   document.getElementById('btn-eliminar-evaluado')?.addEventListener('click', async () => {
-    const ok = confirm('¿Eliminar definitivamente a {{ evaluado.nombre_completo }} y TODOS sus controles registrados? Esta acción no se puede deshacer.');
+    const ok = confirm('¿Eliminar definitivamente a ' + {{ evaluado.nombre_completo|tojson }} + ' y TODOS sus controles registrados? Esta acción no se puede deshacer.');
     if (!ok) return;
 
     const res = await fetch('/api/evaluados/{{ evaluado.id }}', { method: 'DELETE' });

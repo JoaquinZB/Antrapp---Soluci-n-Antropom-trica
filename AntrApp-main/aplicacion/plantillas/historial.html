@@ -10,7 +10,10 @@
 
 {% block contenido %}
 <form class="buscador" method="get" action="/historial">
-  <input type="search" name="busqueda" value="{{ termino }}" placeholder="Filtrar por nombre o RUT">
+  <div class="buscador-campo">
+    <input type="search" id="busqueda" name="busqueda" value="{{ termino }}" autocomplete="off"
+           aria-label="Buscar por nombre o RUT" placeholder="Busca por nombre o RUT, con o sin puntos">
+  </div>
   <button type="submit" class="boton">Buscar</button>
 </form>
 
@@ -22,7 +25,8 @@
         <th>Nombre</th>
         <th>RUT / ID</th>
         <th>Sexo</th>
-        <th>Registrado</th>
+        <th class="derecha">Controles</th>
+        <th>Último control</th>
         <th></th>
       </tr>
     </thead>
@@ -32,7 +36,8 @@
         <td><a class="enlace" href="/historial/{{ evaluado.id }}">{{ evaluado.nombre_completo }}</a></td>
         <td>{{ evaluado.rut_id }}</td>
         <td>{{ 'Masculino' if evaluado.sexo == 'M' else 'Femenino' }}</td>
-        <td>{{ evaluado.fecha_registro.strftime('%d-%m-%Y') }}</td>
+        <td class="derecha">{{ controles[evaluado.id].controles }}</td>
+        <td>{{ controles[evaluado.id].ultimo or '—' }}</td>
         <td class="derecha acciones-fila">
           <a class="boton chico atajo" href="/nuevo?evaluado_id={{ evaluado.id }}" title="Iniciar nuevo control">+ Control</a>
           <a class="boton chico" href="/historial/{{ evaluado.id }}">Ver ficha</a>
@@ -52,6 +57,11 @@
 
 {% block scripts %}
 <script>
+  AntrApp.sugerir(document.getElementById('busqueda'), {
+    alElegir: (f) => { window.location.href = `/historial/${f.id}`; },
+    detalle: (f) => (f.controles ? `${f.controles} ${f.controles === 1 ? 'control' : 'controles'}, último el ${f.ultimo}` : 'sin controles'),
+  });
+
   document.getElementById('btn-abrir-carpeta-hist')?.addEventListener('click', () => {
     AntrApp.publicar('/api/reportes/abrir-carpeta', {});
   });

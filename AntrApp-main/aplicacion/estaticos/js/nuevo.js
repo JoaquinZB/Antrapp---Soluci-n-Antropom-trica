@@ -59,25 +59,23 @@
     estatura_cm: document.getElementById('estatura_cm'),
     perimetro_cintura_cm: document.getElementById('perimetro_cintura_cm'),
     perimetro_cadera_cm: document.getElementById('perimetro_cadera_cm'),
-    perimetro_cuello_cm: document.getElementById('perimetro_cuello_cm'),
-    perimetro_torax_cm: document.getElementById('perimetro_torax_cm'),
-    perimetro_brazo_cm: document.getElementById('perimetro_brazo_cm'),
-    perimetro_brazo_contraido_cm: document.getElementById('perimetro_brazo_contraido_cm'),
-    perimetro_antebrazo_cm: document.getElementById('perimetro_antebrazo_cm'),
-    perimetro_muslo_medio_cm: document.getElementById('perimetro_muslo_medio_cm'),
-    perimetro_muslo_max_cm: document.getElementById('perimetro_muslo_max_cm'),
-    perimetro_pantorrilla_cm: document.getElementById('perimetro_pantorrilla_cm'),
     nivel_actividad: document.getElementById('nivel_actividad'),
     fc_reposo: document.getElementById('fc_reposo'),
     pas_mmhg: document.getElementById('pas_mmhg'),
     pad_mmhg: document.getElementById('pad_mmhg'),
     ecuacion: document.getElementById('ecuacion'),
     observaciones: document.getElementById('observaciones'),
+    tabaquismo: document.getElementById('tabaquismo'),
+    cigarrillos_dia: document.getElementById('cigarrillos_dia'),
+    anios_fumando: document.getElementById('anios_fumando'),
   };
 
   const panelVacio = document.getElementById('estado-vacio-resultados');
   const panelContenido = document.getElementById('contenido-resultados');
   const tarjetasPliegues = Array.from(document.querySelectorAll('.pliegue-card'));
+  const inputsContornos = Array.from(document.querySelectorAll('[data-contorno]'));
+  const textosAnamnesis = Array.from(document.querySelectorAll('[data-anamnesis]'));
+  const modulos = Array.from(document.querySelectorAll('[data-modulo]'));
   const inputsPliegues = Array.from(document.querySelectorAll('[data-pliegue]'));
 
   function sitiosRequeridos() {
@@ -141,6 +139,156 @@
     return n !== null ? Math.round(n) : null;
   }
 
+  // ---------- Módulos opcionales plegables ----------
+  function abrirModulo(el) {
+    const modulo = el && el.closest('[data-modulo]');
+    if (modulo) modulo.open = true;
+  }
+
+  function actualizarModulos() {
+    modulos.forEach((modulo) => {
+      const llenos = Array.from(modulo.querySelectorAll('input, textarea, select')).filter((el) => {
+        if (el.id === 'ecuacion' || 'check' in el.dataset || el.closest('[data-solo-fumador][hidden]')) return false;
+        return el.type === 'checkbox' ? el.checked : el.value.trim() !== '';
+      }).length;
+      const estado = modulo.querySelector('[data-estado]');
+      setTextSiCambia(estado, llenos ? `${llenos} ${llenos === 1 ? 'dato' : 'datos'}` : '');
+      modulo.classList.toggle('con-datos', llenos > 0);
+    });
+  }
+
+  const btnModulos = document.getElementById('btn-modulos');
+  function rotularBotonModulos() {
+    btnModulos.textContent = modulos.every((m) => m.open) ? 'Cerrar todos' : 'Abrir todos';
+  }
+  btnModulos.addEventListener('click', () => {
+    const abrir = !modulos.every((m) => m.open);
+    modulos.forEach((m) => { m.open = abrir; });
+  });
+  modulos.forEach((m) => m.addEventListener('toggle', rotularBotonModulos));
+
+  // ---------- Fichas existentes ----------
+  const banner = document.getElementById('banner-ficha');
+  const bannerAviso = document.getElementById('banner-aviso');
+  let fichaSugerida = null;
+  let rutDeFicha = campos.evaluado_id.value ? campos.rut_id.value.trim() : '';
+
+  function resumenControles(f) {
+    if (!f.controles) return 'sin controles todavía';
+    return `${f.controles} ${f.controles === 1 ? 'control' : 'controles'}, último el ${f.ultimo}`;
+  }
+
+  async function usarFicha(id) {
+    const respuesta = await AntrApp.peticion(`/api/evaluados/${id}/previa`);
+    if (!respuesta.ok) {
+      AntrApp.avisar(AntrApp.detalle(respuesta, 'No se pudo cargar la ficha'), 'error');
+      return;
+    }
+    const f = respuesta.datos;
+    campos.evaluado_id.value = f.id;
+    campos.nombre_completo.value = f.nombre_completo;
+    campos.rut_id.value = f.rut_id;
+    campos.sexo.value = f.sexo;
+    if (f.fecha_nacimiento) campos.fecha_nacimiento.value = f.fecha_nacimiento;
+    // Solo se completan los antecedentes vacíos: lo ya escrito en este control manda.
+    const fumadorVacio = !campos.tabaquismo.value;
+    Object.entries(f.anamnesis).forEach(([campo, valor]) => {
+      const el = document.getElementById(campo);
+      const deTabaco = ['tabaquismo', 'cigarrillos_dia', 'anios_fumando'].includes(campo);
+      if (el && valor && (deTabaco ? fumadorVacio : !el.value.trim())) el.value = valor;
+    });
+    rutDeFicha = f.rut_id;
+
+    const texto = document.getElementById('banner-texto');
+    const nombre = document.createElement('strong');
+    nombre.textContent = f.nombre_completo;
+    texto.replaceChildren('Nuevo control para ', nombre, ` (${f.rut_id}) · ${resumenControles(f)}`);
+    document.getElementById('banner-ver').href = `/historial/${f.id}`;
+    banner.hidden = false;
+    bannerAviso.hidden = true;
+    actualizarVisibilidadPliegues();
+    actualizarDerivados();
+    programarCalculo(0);
+  }
+
+  function soltarFicha() {
+    campos.evaluado_id.value = '';
+    rutDeFicha = '';
+    banner.hidden = true;
+  }
+
+  // Al terminar de escribir: autocompleta si calza el RUT, avisa si solo hay coincidencia.
+  async function revisarExistente(porRut) {
+    const escrito = (porRut ? campos.rut_id : campos.nombre_completo).value.trim();
+    bannerAviso.hidden = true;
+    if (!escrito || campos.evaluado_id.value) return;
+    const respuesta = await AntrApp.peticion(`/api/buscar?limite=100&busqueda=${encodeURIComponent(escrito)}`);
+    if (!respuesta.ok || campos.evaluado_id.value) return;
+    const f = respuesta.datos.find((e) => (porRut ? e.mismo_rut : e.mismo_nombre));
+    if (!f) return;
+    const nombre = campos.nombre_completo.value.trim();
+    if (porRut && (!nombre || AntrApp.plano(nombre) === AntrApp.plano(f.nombre_completo))) {
+      await usarFicha(f.id);
+      AntrApp.avisar(`${f.nombre_completo} ya tiene ficha: se completaron sus datos`, 'ok');
+      return;
+    }
+    fichaSugerida = f.id;
+    document.getElementById('banner-aviso-texto').textContent = porRut
+      ? `Este RUT / identificador ya pertenece a ${f.nombre_completo} (${resumenControles(f)}).`
+      : `Ya existe una ficha de ${f.nombre_completo} con RUT / ID ${f.rut_id} (${resumenControles(f)}).`;
+    bannerAviso.hidden = false;
+  }
+
+  document.getElementById('btn-usar-ficha').addEventListener('click', () => usarFicha(fichaSugerida));
+  campos.rut_id.addEventListener('input', () => {
+    if (campos.evaluado_id.value && campos.rut_id.value.trim() !== rutDeFicha) soltarFicha();
+  });
+  campos.rut_id.addEventListener('change', () => revisarExistente(true));
+  campos.nombre_completo.addEventListener('change', () => revisarExistente(false));
+  [campos.nombre_completo, campos.rut_id].forEach((entrada) => {
+    AntrApp.sugerir(entrada, {
+      alElegir: (f) => usarFicha(f.id),
+      detalle: resumenControles,
+      activo: () => !campos.evaluado_id.value,
+    });
+  });
+
+  function fuma() {
+    return ['fumador', 'exfumador'].includes(campos.tabaquismo.value);
+  }
+
+  // Valores derivados que se muestran junto a sus campos, sin esperar las medidas básicas.
+  function actualizarDerivados() {
+    document.querySelectorAll('[data-solo-fumador]').forEach((el) => {
+      el.hidden = !fuma();
+    });
+    const cigarrillos = numero(campos.cigarrillos_dia);
+    const anios = numero(campos.anios_fumando);
+    setTextSiCambia(
+      document.getElementById('ipa_calculado'),
+      cigarrillos !== null && anios !== null ? ((cigarrillos * anios) / 20).toFixed(1) : '—'
+    );
+
+    const pas = entero(campos.pas_mmhg);
+    const pad = entero(campos.pad_mmhg);
+    setTextSiCambia(
+      document.getElementById('pam_calculada'),
+      pas !== null && pad !== null && pad < pas ? (pad + (pas - pad) / 3).toFixed(1) : '—'
+    );
+
+    document.querySelectorAll('[data-bilateral]').forEach((fila) => {
+      const izq = numero(fila.querySelector('[data-lado="izq"]'));
+      const der = numero(fila.querySelector('[data-lado="der"]'));
+      let texto = '—';
+      if (izq !== null && der !== null) {
+        const dif = Math.round((der - izq) * 10) / 10;
+        texto = `${dif > 0 ? '+' : ''}${dif.toFixed(1)} cm`;
+      }
+      setTextSiCambia(fila.querySelector('[data-diferencia]'), texto);
+    });
+    actualizarModulos();
+  }
+
   function objetivosSeleccionados() {
     return Array.from(document.querySelectorAll('input[name="objetivos"]:checked')).map((el) => el.value);
   }
@@ -170,14 +318,6 @@
       estatura_cm: numero(campos.estatura_cm),
       perimetro_cintura_cm: numero(campos.perimetro_cintura_cm),
       perimetro_cadera_cm: numero(campos.perimetro_cadera_cm),
-      perimetro_cuello_cm: numero(campos.perimetro_cuello_cm),
-      perimetro_torax_cm: numero(campos.perimetro_torax_cm),
-      perimetro_brazo_cm: numero(campos.perimetro_brazo_cm),
-      perimetro_brazo_contraido_cm: numero(campos.perimetro_brazo_contraido_cm),
-      perimetro_antebrazo_cm: numero(campos.perimetro_antebrazo_cm),
-      perimetro_muslo_medio_cm: numero(campos.perimetro_muslo_medio_cm),
-      perimetro_muslo_max_cm: numero(campos.perimetro_muslo_max_cm),
-      perimetro_pantorrilla_cm: numero(campos.perimetro_pantorrilla_cm),
       nivel_actividad: campos.nivel_actividad.value,
       fc_reposo: entero(campos.fc_reposo),
       pas_mmhg: entero(campos.pas_mmhg),
@@ -185,6 +325,11 @@
       objetivos: objetivosSeleccionados(),
       ecuacion: campos.ecuacion.value,
       observaciones: campos.observaciones.value.trim(),
+      ...Object.fromEntries(inputsContornos.map((el) => [el.id, numero(el)])),
+      ...Object.fromEntries(textosAnamnesis.map((el) => [el.id, el.value.trim()])),
+      tabaquismo: campos.tabaquismo.value,
+      cigarrillos_dia: fuma() ? numero(campos.cigarrillos_dia) : null,
+      anios_fumando: fuma() ? numero(campos.anios_fumando) : null,
       pliegues,
     };
   }
@@ -210,9 +355,9 @@
     let claseEstado = 'clase';
     if (nuevoTexto) {
       const t = nuevoTexto.toLowerCase();
-      if (t.includes('normal') || t.includes('esperado') || t.includes('atlético') || t.includes('aceptable') || t.includes('bajo')) {
+      if (t.includes('normal') || t.includes('esperado') || t.includes('atlético') || t.includes('aceptable') || t.includes('habitual') || t.includes('bajo')) {
         claseEstado = 'clase ok';
-      } else if (t.includes('elevado') || t.includes('obesidad')) {
+      } else if (t.includes('elevad') || t.includes('obesidad') || t.includes('intenso') || t.includes('riesgo alto')) {
         claseEstado = 'clase alto';
       } else {
         claseEstado = 'clase medio';
@@ -254,11 +399,15 @@
     }
 
     alertas.forEach((a) => {
-      const clave = a.campo || a.sitio;
+      const clave = (a.campo || a.sitio || '').replace('pliegue.', '');
       if (!clave) return;
       const el = document.getElementById(clave) || document.querySelector(`[data-pliegue="${clave}"]`);
       if (el) el.classList.add('input-invalido');
+      abrirModulo(el);
+      // Un pliegue con error no puede quedar oculto por la ecuación elegida.
+      if (el && el.dataset.pliegue && el.closest('[hidden]')) mostrarTodos = true;
     });
+    actualizarVisibilidadPliegues();
 
     caja.hidden = false;
     caja.innerHTML =
@@ -334,13 +483,27 @@
         arco.setAttribute('stroke-dasharray', `0 ${CIRCUNFERENCIA}`);
       }
 
+      const hayPam = r.pam_mmhg !== null && r.pam_mmhg !== undefined;
+      const hayIpa = r.ipa !== null && r.ipa !== undefined;
+      document.getElementById('bloque-clinico').hidden = !hayPam && !hayIpa;
+      document.getElementById('ind-pam').hidden = !hayPam;
+      document.getElementById('ind-ipa').hidden = !hayIpa;
+      if (hayPam) {
+        setTextSiCambia(document.getElementById('res-pam'), r.pam_mmhg.toFixed(1));
+        pintarClase(document.getElementById('res-clase-pam'), r.clasificacion_pam);
+      }
+      if (hayIpa) {
+        setTextSiCambia(document.getElementById('res-ipa'), r.ipa.toFixed(1));
+        pintarClase(document.getElementById('res-clase-ipa'), r.clasificacion_ipa);
+      }
+
       const bloqueVitales = document.getElementById('bloque-vitales');
       const tieneZonas = r.zonas_karvonen && r.zonas_karvonen.length > 0;
       const tienePam = r.pam_mmhg !== null && r.pam_mmhg !== undefined;
       if (tieneZonas || tienePam) {
         bloqueVitales.hidden = false;
         const partes = [];
-        if (tienePam) partes.push(`PAM: <strong>${r.pam_mmhg} mmHg</strong> (${r.clasificacion_pa})`);
+        if (tienePam) partes.push(`Presión arterial: <strong>${r.clasificacion_pa}</strong>`);
         if (r.fc_max) partes.push(`FC Máx: <strong>${r.fc_max} lpm</strong> · Reserva: <strong>${r.fc_reserva} lpm</strong>`);
         const htmlVitales = partes.join(' · ');
         if (htmlVitales !== ultimoHashVitales) {
@@ -464,7 +627,8 @@
   });
 
   formulario.addEventListener('input', (ev) => {
-    if (['nombre_completo', 'rut_id', 'observaciones'].includes(ev.target.id)) {
+    actualizarDerivados();
+    if (['nombre_completo', 'rut_id', 'observaciones'].includes(ev.target.id) || 'anamnesis' in ev.target.dataset) {
       return;
     }
     programarCalculo(420);
@@ -472,6 +636,8 @@
 
   formulario.addEventListener('change', (ev) => {
     const el = ev.target;
+    actualizarDerivados();
+    if (el.tagName === 'TEXTAREA') return;
     if (el.tagName === 'INPUT' && el.type !== 'checkbox' && el.type !== 'radio' && el.type !== 'date') {
       return;
     }
@@ -497,30 +663,74 @@
 
   formulario.addEventListener('submit', async (evento) => {
     evento.preventDefault();
+
+    // Un número mal escrito llega vacío: se avisa en vez de perder el dato en silencio.
+    const ilegible = Array.from(formulario.elements).find((el) => el.validity && el.validity.badInput);
+    if (ilegible) {
+      if (ilegible.dataset.pliegue && ilegible.closest('[hidden]')) {
+        mostrarTodos = true;
+        actualizarVisibilidadPliegues(true);
+      }
+      abrirModulo(ilegible);
+      ilegible.classList.add('input-invalido');
+      ilegible.focus();
+      AntrApp.avisar('Hay un valor mal escrito: revisa el campo marcado', 'error');
+      return;
+    }
+
     const datos = recolectar();
+    const faltante = !datos.nombre_completo ? campos.nombre_completo : !datos.rut_id ? campos.rut_id : null;
+    if (faltante) {
+      faltante.focus();
+      AntrApp.avisar('El nombre y el RUT / identificador son obligatorios', 'error');
+      return;
+    }
+
+    clearTimeout(temporizador);
+    if (controladorPeticion) controladorPeticion.abort();
     const boton = document.getElementById('btn-guardar');
     boton.disabled = true;
-
-    const respuesta = await AntrApp.publicar('/api/evaluaciones?abrir_pdf=true', datos);
+    let respuesta = await AntrApp.publicar('/api/evaluaciones?abrir_pdf=true', datos);
+    if (respuesta.estado === 409) {
+      // Parece una ficha o un control repetido: decide la persona que evalúa.
+      if (!confirm(`${respuesta.datos.detail}\n\n¿Guardar de todas formas?`)) {
+        boton.disabled = false;
+        AntrApp.avisar('No se guardó: revisa los datos del evaluado', 'error');
+        return;
+      }
+      respuesta = await AntrApp.publicar('/api/evaluaciones?abrir_pdf=true', { ...datos, confirmar_duplicado: true });
+    }
     boton.disabled = false;
 
     if (!respuesta.ok) {
-      const detalle = respuesta.datos && respuesta.datos.detail;
-      AntrApp.avisar(detalle || 'No se pudo guardar la evaluación', 'error');
+      AntrApp.avisar(AntrApp.detalle(respuesta, 'No se pudo guardar la evaluación'), 'error');
       return;
     }
     if (!respuesta.datos.valido) {
       mostrarAlertas(respuesta.datos.alertas);
+      document.getElementById('alertas').scrollIntoView({ block: 'center' });
       AntrApp.avisar('Revisa los campos marcados antes de guardar', 'error');
       return;
     }
 
+    campos.evaluado_id.value = respuesta.datos.evaluado_id;
+    rutDeFicha = campos.rut_id.value.trim();
+    bannerAviso.hidden = true;
     pintarResultados(respuesta.datos);
-    const id = respuesta.datos.evaluacion_id;
+    const r = respuesta.datos;
     const enlace = document.getElementById('enlace-pdf');
-    enlace.href = `/api/evaluaciones/${id}/pdf`;
+    enlace.href = `/api/evaluaciones/${r.evaluacion_id}/pdf`;
     enlace.hidden = false;
-    AntrApp.avisar(`Evaluación #${String(id).padStart(4, '0')} guardada y PDF abierto`, 'ok');
+    const guardada = `Evaluación #${String(r.evaluacion_id).padStart(4, '0')} guardada`;
+    if (r.error_pdf) {
+      AntrApp.avisar(`${guardada}, pero falló el PDF. ${r.error_pdf} Reintenta con "Abrir PDF".`, 'error');
+    } else if (!r.pdf_abierto) {
+      AntrApp.avisar(`${guardada}. El PDF no se pudo abrir solo; está en ${r.ruta_pdf}`, 'error');
+    } else if (r.aviso_pdf) {
+      AntrApp.avisar(`${guardada}. ${r.aviso_pdf}`, 'ok');
+    } else {
+      AntrApp.avisar(`${guardada} y PDF abierto`, 'ok');
+    }
   });
 
   if (campos.fecha_evaluacion && !campos.fecha_evaluacion.value) {
@@ -532,5 +742,6 @@
   }
 
   actualizarVisibilidadPliegues(true);
+  actualizarDerivados();
   limpiarResultados();
 })();

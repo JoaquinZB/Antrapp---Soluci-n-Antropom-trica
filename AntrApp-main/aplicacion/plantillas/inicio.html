@@ -74,7 +74,7 @@
         <td>{{ '%.1f'|format(fila.resultado.imc) if fila.resultado else '—' }}</td>
         <td>{{ '%.1f'|format(fila.resultado.pct_masa_grasa) if fila.resultado and fila.resultado.pct_masa_grasa else '—' }}</td>
         <td class="derecha">
-          <a class="boton chico" href="/api/evaluaciones/{{ fila.evaluacion.id }}/pdf">PDF</a>
+          <a class="boton chico" data-abrir-pdf href="/api/evaluaciones/{{ fila.evaluacion.id }}/pdf">PDF</a>
         </td>
       </tr>
       {% endfor %}

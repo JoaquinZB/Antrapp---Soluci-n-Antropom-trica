@@ -139,6 +139,35 @@ def calcular_presion(pas: Optional[int], pad: Optional[int]) -> tuple[Optional[f
     return pam, estado
 
 
+def clasificar_pam(pam: Optional[float]) -> Optional[str]:
+    """Referencia habitual en adultos: 70–100 mmHg."""
+    if pam is None:
+        return None
+    if pam < 70:
+        return "Baja (< 70 mmHg)"
+    if pam <= 100:
+        return "Rango habitual (70–100 mmHg)"
+    return "Elevada (> 100 mmHg)"
+
+
+def calcular_ipa(
+    cigarrillos_dia: Optional[float], anios_fumando: Optional[float]
+) -> tuple[Optional[float], Optional[str]]:
+    """Índice paquetes/año = (cigarrillos al día × años fumando) / 20."""
+    if cigarrillos_dia is None or anios_fumando is None:
+        return None, None
+    ipa = round(float(cigarrillos_dia) * float(anios_fumando) / 20.0, 1)
+    if ipa < 10:
+        estado = "Riesgo bajo (< 10)"
+    elif ipa <= 20:
+        estado = "Riesgo moderado (10–20)"
+    elif ipa <= 40:
+        estado = "Riesgo intenso (> 20 a 40)"
+    else:
+        estado = "Riesgo alto (> 40)"
+    return ipa, estado
+
+
 def siri(densidad: float) -> float:
     return (495.0 / densidad) - 450.0
 

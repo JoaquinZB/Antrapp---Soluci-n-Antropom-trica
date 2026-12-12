@@ -6,21 +6,29 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 
 from ..bd import obtener_sesion
 from ..configuracion import (
+    AUTOR_CORREO,
+    AUTOR_NOMBRE,
     DIRECTORIO_PLANTILLAS,
     NOMBRE_APP,
     SUBTITULO_APP,
     VERSION_APP,
-    directorio_reportes,
+    resolver_directorio_reportes,
     ruta_licencia,
 )
 from ..dominio.catalogos import (
+    ANAMNESIS_CAMPOS,
+    CONTORNOS_OPCIONALES,
     ECUACIONES,
+    LADOS,
     NIVELES_ACTIVIDAD,
     OBJETIVOS_ENTRENAMIENTO,
     SITIOS_PLIEGUE,
+    TABAQUISMO,
+    campo_lado,
 )
+from ..dominio.ecuaciones import clasificar_pam
 from ..modelos import ConfiguracionEvaluador, Evaluado
-from ..servicios import evaluaciones
+from ..servicios import evaluaciones, seguimiento
 from ..servicios.licencia import licencia_activa, obtener_id_equipo
 
 enrutador = APIRouter(tags=["vistas"])
@@ -30,12 +38,16 @@ plantillas = Jinja2Templates(directory=str(DIRECTORIO_PLANTILLAS))
 def _base_contexto(sesion: Session) -> dict:
     config = sesion.get(ConfiguracionEvaluador, 1)
     ruta_custom = getattr(config, "directorio_pdf", None) if config else None
+    carpeta, disponible = resolver_directorio_reportes(ruta_custom)
     return {
         "nombre_app": NOMBRE_APP,
         "subtitulo_app": SUBTITULO_APP,
         "version_app": VERSION_APP,
         "config": config,
-        "ruta_reportes": str(directorio_reportes(ruta_custom)),
+        "ruta_reportes": str(carpeta),
+        "carpeta_disponible": disponible,
+        "autor_nombre": AUTOR_NOMBRE,
+        "autor_correo": AUTOR_CORREO,
     }
 
 
@@ -54,9 +66,16 @@ def nueva_evaluacion(
 ):
     ctx = _base_contexto(sesion)
     evaluado = sesion.get(Evaluado, evaluado_id) if evaluado_id else None
+    previas = evaluaciones.historial(evaluado.id, sesion) if evaluado else []
     ctx.update(
         {
             "evaluado": evaluado,
+            "previa": previas[0]["evaluacion"] if previas else None,
+            "anamnesis_campos": ANAMNESIS_CAMPOS,
+            "tabaquismo": TABAQUISMO,
+            "contornos": CONTORNOS_OPCIONALES,
+            "lados": LADOS,
+            "campo_lado": campo_lado,
             "ecuaciones": ECUACIONES,
             "sitios": SITIOS_PLIEGUE,
             "sitios_pliegue": SITIOS_PLIEGUE,
@@ -74,9 +93,11 @@ def historial(
     sesion: Session = Depends(obtener_sesion),
 ):
     ctx = _base_contexto(sesion)
+    encontrados = evaluaciones.buscar_evaluados(busqueda, sesion, limite=100)
     ctx.update(
         {
-            "evaluados": evaluaciones.buscar_evaluados(busqueda, sesion, limite=100),
+            "evaluados": encontrados,
+            "controles": evaluaciones.resumen_controles(encontrados, sesion),
             "termino": busqueda,
         }
     )
@@ -103,7 +124,22 @@ def detalle_evaluado(
                 ficha["delta"] = round(act - ant, 1)
 
     ctx = _base_contexto(sesion)
-    ctx.update({"evaluado": evaluado, "fichas": fichas})
+    ctx.update(
+        {
+            "evaluado": evaluado,
+            "fichas": fichas,
+            "seguimiento": seguimiento.construir(evaluado_id, sesion),
+        }
+    )
+    if fichas:
+        ultima, resultado = fichas[0]["evaluacion"], fichas[0]["resultado"]
+        ctx.update(
+            {
+                "anamnesis": evaluaciones.resumen_anamnesis(ultima),
+                "contornos": evaluaciones.resumen_contornos(ultima),
+                "pam_clasificacion": clasificar_pam(resultado.pam_mmhg) if resultado else None,
+            }
+        )
     return plantillas.TemplateResponse(request, "detalle.html", ctx)
 
 

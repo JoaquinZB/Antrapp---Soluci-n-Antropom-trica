@@ -1,17 +1,30 @@
 import base64
 import io
-import mimetypes
+import logging
+import re
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Optional
 
 from jinja2 import Environment, FileSystemLoader, select_autoescape
+from PIL import Image, ImageChops, ImageDraw, ImageOps
 from xhtml2pdf import pisa
 
-from ..configuracion import DIRECTORIO_PLANTILLAS, directorio_reportes
+from ..configuracion import (
+    AUTOR_CORREO,
+    AUTOR_NOMBRE,
+    DIRECTORIO_PLANTILLAS,
+    resolver_directorio_reportes,
+)
 from ..dominio.catalogos import ECUACIONES, NIVELES_ACTIVIDAD, OBJETIVOS_ENTRENAMIENTO, SITIOS_PLIEGUE
-from ..dominio.ecuaciones import calcular_karvonen, calcular_presion, edad_en_anios
+from ..dominio.ecuaciones import calcular_karvonen, calcular_presion, clasificar_pam, edad_en_anios
 from . import graficos
+from .evaluaciones import resumen_anamnesis, resumen_contornos
+
+registro = logging.getLogger("antrapp")
+
+LOGO_ANCHO_PT = 120
+LOGO_ALTO_PT = 50
 
 _entorno = Environment(
     loader=FileSystemLoader(str(DIRECTORIO_PLANTILLAS)),
@@ -25,27 +38,50 @@ def _uri_datos(png: Optional[bytes], mime: str = "image/png") -> Optional[str]:
     return f"data:{mime};base64," + base64.b64encode(png).decode("ascii")
 
 
-def _cargar_logo_personalizado(config: Any) -> Optional[str]:
-    ruta_str = getattr(config, "ruta_logo", None) if config else None
-    if not ruta_str:
-        return None
-    ruta = Path(ruta_str)
-    if not ruta.exists() or not ruta.is_file():
-        return None
-    try:
-        datos = ruta.read_bytes()
-        ext = ruta.suffix.lower()
-        if ext == ".webp":
-            from PIL import Image
+def _recortar_margen(imagen: Image.Image) -> Image.Image:
+    """Quita el margen transparente o de color liso que rodea al logo."""
+    caja = imagen.getchannel("A").point(lambda a: 255 if a > 8 else 0).getbbox()
+    if caja:
+        imagen = imagen.crop(caja)
+    ancho, alto = imagen.size
+    esquinas = [imagen.getpixel(p) for p in ((0, 0), (ancho - 1, 0), (0, alto - 1), (ancho - 1, alto - 1))]
+    if max(max(c) - min(c) for c in zip(*esquinas)) > 12:
+        return imagen
+    fondo = Image.new("RGBA", imagen.size, esquinas[0])
+    diferencia = ImageChops.difference(imagen.convert("RGB"), fondo.convert("RGB")).convert("L")
+    caja = diferencia.point(lambda v: 255 if v > 16 else 0).getbbox()
+    return imagen.crop(caja) if caja else imagen
 
-            img = Image.open(io.BytesIO(datos)).convert("RGBA")
-            buf = io.BytesIO()
-            img.save(buf, format="PNG")
-            return _uri_datos(buf.getvalue(), "image/png")
-        mime = mimetypes.guess_type(ruta.name)[0] or "image/png"
-        return _uri_datos(datos, mime)
-    except Exception:
-        return None
+
+def _logo_ajustado(datos: bytes) -> dict[str, Any]:
+    """Logo sin márgenes y con su proporción real, listo para calzar en la cabecera."""
+    with Image.open(io.BytesIO(datos)) as original:
+        imagen = ImageOps.exif_transpose(original).convert("RGBA")
+    imagen = _recortar_margen(imagen)
+    escala = min(LOGO_ANCHO_PT / imagen.width, LOGO_ALTO_PT / imagen.height)
+    ancho_pt, alto_pt = imagen.width * escala, imagen.height * escala
+    tamano = (max(1, round(ancho_pt * 5)), max(1, round(alto_pt * 5)))
+    imagen = imagen.resize(tamano, Image.LANCZOS)
+
+    # Esquinas apenas redondeadas para que una foto no se vea como un cuadro pegado.
+    mascara = Image.new("L", (tamano[0] * 2, tamano[1] * 2), 0)
+    ImageDraw.Draw(mascara).rounded_rectangle(
+        (0, 0, mascara.width - 1, mascara.height - 1), radius=int(min(mascara.size) * 0.12), fill=255
+    )
+    imagen.putalpha(ImageChops.multiply(imagen.getchannel("A"), mascara.resize(tamano, Image.LANCZOS)))
+    bufer = io.BytesIO()
+    imagen.save(bufer, format="PNG")
+    return {"uri": _uri_datos(bufer.getvalue()), "ancho": round(ancho_pt, 1), "alto": round(alto_pt, 1)}
+
+
+def _cargar_logo(config: Any) -> dict[str, Any]:
+    ruta = getattr(config, "ruta_logo", None) if config else None
+    if ruta:
+        try:
+            return _logo_ajustado(Path(ruta).read_bytes())
+        except Exception:
+            registro.exception("No se pudo usar el logo configurado")
+    return _logo_ajustado(graficos.logo_png(320))
 
 
 def _fecha(valor: Any, formato: str = "%d-%m-%Y") -> str:
@@ -66,21 +102,40 @@ def _numero(valor: Any, decimales: int = 1) -> str:
         return str(valor)
 
 
-def ruta_archivo_reporte(ficha: dict[str, Any]) -> Path:
-    evaluado = ficha["evaluado"]
-    evaluacion = ficha["evaluacion"]
-    config = ficha.get("config")
-    ruta_custom = getattr(config, "directorio_pdf", None) if config else None
-    carpeta = directorio_reportes(ruta_custom)
-    nombre = f"{evaluacion.id:04d}_{evaluado.rut_id}.pdf".replace("/", "-").replace(" ", "_")
-    return carpeta / nombre
+def nombre_archivo_reporte(ficha: dict[str, Any]) -> str:
+    """Nombre válido en Windows, sea cual sea el identificador escrito por el usuario."""
+    identificador = re.sub(r"[^\w.\-]+", "-", ficha["evaluado"].rut_id).strip(".-_")[:60]
+    return f"{ficha['evaluacion'].id:04d}_{identificador or 'sin_id'}.pdf"
 
 
-def generar_pdf(ficha: dict[str, Any], guardar_copia: bool = True) -> tuple[bytes, Optional[Path]]:
+def _guardar_copia(ficha: dict[str, Any], contenido: bytes) -> tuple[Optional[Path], Optional[str]]:
+    """Escribe el PDF en disco. Devuelve (ruta, aviso); ruta None si fue imposible."""
+    ruta_custom = getattr(ficha.get("config"), "directorio_pdf", None)
+    try:
+        carpeta, disponible = resolver_directorio_reportes(ruta_custom)
+        aviso = None if disponible else f"La carpeta configurada no está disponible; se guardó en {carpeta}"
+        ruta = carpeta / nombre_archivo_reporte(ficha)
+        try:
+            ruta.write_bytes(contenido)
+        except OSError:
+            # Normalmente el PDF anterior está abierto en un visor que lo bloquea.
+            ruta = ruta.with_name(f"{ruta.stem}_{datetime.now():%Y%m%d_%H%M%S}.pdf")
+            ruta.write_bytes(contenido)
+            aviso = aviso or f"El PDF anterior estaba en uso; se guardó como {ruta.name}"
+        return ruta, aviso
+    except OSError:
+        registro.exception("No se pudo escribir el PDF")
+        return None, "No se pudo escribir el PDF en el disco. Revisa la carpeta en Configuración."
+
+
+def generar_pdf(ficha: dict[str, Any]) -> tuple[bytes, Optional[Path], Optional[str]]:
+    """Genera el PDF y guarda una copia. Devuelve (contenido, ruta guardada, aviso)."""
     evaluado = ficha["evaluado"]
     evaluacion = ficha["evaluacion"]
     resultado = ficha["resultado"]
     config = ficha["config"]
+    if evaluado is None or resultado is None:
+        raise RuntimeError("La evaluación no tiene evaluado o resultados asociados.")
 
     imagen_dona = _uri_datos(
         graficos.dona_composicion(
@@ -89,7 +144,7 @@ def generar_pdf(ficha: dict[str, Any], guardar_copia: bool = True) -> tuple[byte
         )
     )
     imagen_barra = _uri_datos(graficos.barra_imc(getattr(resultado, "imc", None)))
-    imagen_logo = _cargar_logo_personalizado(config) or _uri_datos(graficos.logo_png(160))
+    logo = _cargar_logo(config)
 
     edad = edad_en_anios(getattr(evaluado, "fecha_nacimiento", None), getattr(evaluacion, "fecha_evaluacion", None))
     fc_reposo = getattr(evaluacion, "fc_reposo", None)
@@ -116,6 +171,11 @@ def generar_pdf(ficha: dict[str, Any], guardar_copia: bool = True) -> tuple[byte
         "objetivos_nombres": objetivos_nombres,
         "pam_mmhg": pam,
         "clasificacion_pa": clasif_pa,
+        "clasificacion_pam": clasificar_pam(pam),
+        "anamnesis": resumen_anamnesis(evaluacion),
+        "contornos": resumen_contornos(evaluacion),
+        "autor_nombre": AUTOR_NOMBRE,
+        "autor_correo": AUTOR_CORREO,
         "fc_max": fc_max,
         "fc_reserva": fc_res,
         "zonas_karvonen": zonas,
@@ -128,7 +188,7 @@ def generar_pdf(ficha: dict[str, Any], guardar_copia: bool = True) -> tuple[byte
         ],
         "imagen_dona": imagen_dona,
         "imagen_barra": imagen_barra,
-        "imagen_logo": imagen_logo,
+        "logo": logo,
         "ecuacion_nombre": ECUACIONES.get(
             getattr(resultado, "formula_utilizada", "") or "", {}
         ).get("nombre", "—"),
@@ -148,9 +208,5 @@ def generar_pdf(ficha: dict[str, Any], guardar_copia: bool = True) -> tuple[byte
     contenido = bufer.getvalue()
     bufer.close()
 
-    ruta_guardada: Optional[Path] = None
-    if guardar_copia:
-        ruta_guardada = ruta_archivo_reporte(ficha)
-        ruta_guardada.write_bytes(contenido)
-
-    return contenido, ruta_guardada
+    ruta, aviso = _guardar_copia(ficha, contenido)
+    return contenido, ruta, aviso

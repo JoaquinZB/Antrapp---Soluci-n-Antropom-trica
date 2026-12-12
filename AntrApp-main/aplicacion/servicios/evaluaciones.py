@@ -1,11 +1,21 @@
-from datetime import datetime
+import re
+import unicodedata
+from datetime import date, datetime
 from typing import Any, Optional
 
+from sqlalchemy import func
 from sqlmodel import Session, select
 
 from ..dominio import recomendaciones
-from ..dominio.ecuaciones import ResultadoCalculo, calcular, edad_en_anios
-from ..dominio.validacion import validar
+from ..dominio.catalogos import ANAMNESIS_CAMPOS, CONTORNOS_OPCIONALES, TABAQUISMO, campo_lado
+from ..dominio.ecuaciones import (
+    ResultadoCalculo,
+    calcular,
+    calcular_ipa,
+    clasificar_pam,
+    edad_en_anios,
+)
+from ..dominio.validacion import CAMPOS_CONTORNOS, validar
 from ..esquemas import EvaluacionEntrada
 from ..modelos import ConfiguracionEvaluador, Evaluacion, Evaluado, Pliegue, Resultado
 
@@ -18,6 +28,15 @@ def _resolver_talla_m(payload: EvaluacionEntrada) -> Optional[float]:
     return None
 
 
+def _datos_tabaquismo(payload: EvaluacionEntrada) -> dict[str, Optional[float]]:
+    """Cigarrillos y años solo aplican a quien fuma o fumó."""
+    aplica = payload.tabaquismo in ("fumador", "exfumador")
+    return {
+        "cigarrillos_dia": payload.cigarrillos_dia if aplica else None,
+        "anios_fumando": payload.anios_fumando if aplica else None,
+    }
+
+
 def _datos_base(payload: EvaluacionEntrada) -> dict[str, Any]:
     return {
         "peso_kg": payload.peso_kg,
@@ -25,14 +44,10 @@ def _datos_base(payload: EvaluacionEntrada) -> dict[str, Any]:
         "talla_m": _resolver_talla_m(payload),
         "perimetro_cintura_cm": payload.perimetro_cintura_cm,
         "perimetro_cadera_cm": payload.perimetro_cadera_cm,
-        "perimetro_cuello_cm": payload.perimetro_cuello_cm,
-        "perimetro_torax_cm": payload.perimetro_torax_cm,
-        "perimetro_brazo_cm": payload.perimetro_brazo_cm,
-        "perimetro_brazo_contraido_cm": payload.perimetro_brazo_contraido_cm,
-        "perimetro_antebrazo_cm": payload.perimetro_antebrazo_cm,
-        "perimetro_muslo_medio_cm": payload.perimetro_muslo_medio_cm,
-        "perimetro_muslo_max_cm": payload.perimetro_muslo_max_cm,
-        "perimetro_pantorrilla_cm": payload.perimetro_pantorrilla_cm,
+        **{campo: getattr(payload, campo) for campo in CAMPOS_CONTORNOS},
+        "fecha_nacimiento": payload.fecha_nacimiento,
+        "fecha_evaluacion": payload.fecha_evaluacion,
+        **_datos_tabaquismo(payload),
         "fc_reposo": payload.fc_reposo,
         "pas_mmhg": payload.pas_mmhg,
         "pad_mmhg": payload.pad_mmhg,
@@ -78,6 +93,7 @@ def serializar(resultado: ResultadoCalculo) -> dict[str, Any]:
         "clasificacion_ica": resultado.clasificacion_ica,
         "clasificacion_grasa": resultado.clasificacion_grasa,
         "pam_mmhg": resultado.pam_mmhg,
+        "clasificacion_pam": clasificar_pam(resultado.pam_mmhg),
         "clasificacion_pa": resultado.clasificacion_pa,
         "fc_max": resultado.fc_max,
         "fc_reserva": resultado.fc_reserva,
@@ -115,21 +131,76 @@ def preparar(payload: EvaluacionEntrada) -> dict[str, Any]:
     )
 
     bloques = recomendaciones.generar(resultado)
+    ipa, clasificacion_ipa = calcular_ipa(datos["cigarrillos_dia"], datos["anios_fumando"])
     return {
         "valido": True,
         "alertas": [],
-        "resultado": serializar(resultado),
+        "resultado": {**serializar(resultado), "ipa": ipa, "clasificacion_ipa": clasificacion_ipa},
         "recomendaciones": bloques,
         "edad": edad,
     }
 
 
-def _resolver_evaluado(payload: EvaluacionEntrada, sesion: Session) -> Evaluado:
-    if payload.evaluado_id:
-        existente = sesion.get(Evaluado, payload.evaluado_id)
-        if existente is not None:
-            return existente
+class EvaluacionDuplicada(Exception):
+    """La evaluación parece repetida y falta que el usuario lo confirme."""
 
+
+def normalizar_texto(texto: str) -> str:
+    """Sin acentos, mayúsculas ni espacios repetidos."""
+    plano = unicodedata.normalize("NFKD", texto or "").encode("ascii", "ignore").decode("ascii")
+    return " ".join(plano.casefold().split())
+
+
+def normalizar_rut(identificador: str) -> str:
+    """12.345.678-9, 12345678-9 y 123456789 son la misma persona; otros códigos se respetan."""
+    compacto = "".join((identificador or "").split())
+    if re.fullmatch(r"\d{1,2}\.?\d{3}\.?\d{3}-?[\dkK]", compacto):
+        return compacto.replace(".", "").replace("-", "").upper()
+    return normalizar_texto(identificador) or compacto
+
+
+def evaluado_por_rut(rut: str, sesion: Session) -> Optional[Evaluado]:
+    exacto = sesion.exec(select(Evaluado).where(Evaluado.rut_id == rut.strip())).first()
+    if exacto is not None:
+        return exacto
+    buscado = normalizar_rut(rut)
+    return next((e for e in sesion.exec(select(Evaluado)).all() if normalizar_rut(e.rut_id) == buscado), None)
+
+
+def posibles_duplicados(payload: EvaluacionEntrada, sesion: Session) -> list[str]:
+    """Motivos para creer que la ficha o el control ya existen."""
+    rut, nombre = payload.rut_id.strip(), payload.nombre_completo.strip()
+    if not rut or not nombre:
+        return []
+    avisos = []
+    evaluado = evaluado_por_rut(rut, sesion)
+    if evaluado is None:
+        for otro in sesion.exec(select(Evaluado)).all():
+            if normalizar_texto(otro.nombre_completo) == normalizar_texto(nombre):
+                avisos.append(
+                    f"Ya existe una ficha de {otro.nombre_completo} con RUT/ID {otro.rut_id}. "
+                    f"Si continúas, se creará otra ficha con RUT/ID {rut}."
+                )
+        return avisos
+
+    renombra = normalizar_texto(evaluado.nombre_completo) != normalizar_texto(nombre)
+    if renombra and payload.evaluado_id != evaluado.id:
+        avisos.append(
+            f"El RUT/ID {evaluado.rut_id} ya pertenece a {evaluado.nombre_completo}. "
+            f"Si continúas, el control quedará en esa ficha y su nombre cambiará a {nombre}."
+        )
+    fecha = payload.fecha_evaluacion or date.today()
+    for control in sesion.exec(select(Evaluacion).where(Evaluacion.evaluado_id == evaluado.id)).all():
+        if control.fecha_evaluacion.date() == fecha:
+            avisos.append(
+                f"{evaluado.nombre_completo} ya tiene un control del {fecha:%d-%m-%Y} "
+                f"(informe N° {control.id:04d}). Si continúas, se guardará otro con la misma fecha."
+            )
+            break
+    return avisos
+
+
+def _resolver_evaluado(payload: EvaluacionEntrada, sesion: Session) -> Evaluado:
     rut = (payload.rut_id or "").strip()
     nombre = (payload.nombre_completo or "").strip()
     if not rut:
@@ -137,7 +208,8 @@ def _resolver_evaluado(payload: EvaluacionEntrada, sesion: Session) -> Evaluado:
     if not nombre:
         raise ValueError("El nombre del evaluado es obligatorio.")
 
-    encontrado = sesion.exec(select(Evaluado).where(Evaluado.rut_id == rut)).first()
+    # El RUT manda: si se cambió en pantalla, el control no puede quedar en otra ficha.
+    encontrado = evaluado_por_rut(rut, sesion)
     if encontrado is not None:
         encontrado.nombre_completo = nombre
         if payload.fecha_nacimiento is not None:
@@ -162,6 +234,11 @@ def guardar(payload: EvaluacionEntrada, sesion: Session) -> dict[str, Any]:
     if not preparado["valido"]:
         return preparado
 
+    if not payload.confirmar_duplicado:
+        avisos = posibles_duplicados(payload, sesion)
+        if avisos:
+            raise EvaluacionDuplicada("\n\n".join(avisos))
+
     evaluado = _resolver_evaluado(payload, sesion)
     talla_m = float(_resolver_talla_m(payload) or 0)
 
@@ -178,14 +255,10 @@ def guardar(payload: EvaluacionEntrada, sesion: Session) -> dict[str, Any]:
         talla_m=talla_m,
         perimetro_cintura_cm=float(payload.perimetro_cintura_cm or 0),
         perimetro_cadera_cm=float(payload.perimetro_cadera_cm or 0),
-        perimetro_cuello_cm=payload.perimetro_cuello_cm,
-        perimetro_torax_cm=payload.perimetro_torax_cm,
-        perimetro_brazo_cm=payload.perimetro_brazo_cm,
-        perimetro_brazo_contraido_cm=payload.perimetro_brazo_contraido_cm,
-        perimetro_antebrazo_cm=payload.perimetro_antebrazo_cm,
-        perimetro_muslo_medio_cm=payload.perimetro_muslo_medio_cm,
-        perimetro_muslo_max_cm=payload.perimetro_muslo_max_cm,
-        perimetro_pantorrilla_cm=payload.perimetro_pantorrilla_cm,
+        **{campo: getattr(payload, campo) for campo in CAMPOS_CONTORNOS},
+        **{c["campo"]: getattr(payload, c["campo"]).strip() for c in ANAMNESIS_CAMPOS},
+        tabaquismo=payload.tabaquismo,
+        **_datos_tabaquismo(payload),
         nivel_actividad=payload.nivel_actividad or "moderado",
         fc_reposo=payload.fc_reposo,
         pas_mmhg=payload.pas_mmhg,
@@ -228,6 +301,57 @@ def guardar(payload: EvaluacionEntrada, sesion: Session) -> dict[str, Any]:
     return preparado
 
 
+def eliminar_evaluacion(evaluacion: Evaluacion, sesion: Session) -> None:
+    """Elimina el control con sus pliegues y resultado (sin confirmar la transacción)."""
+    for modelo in (Pliegue, Resultado):
+        for fila in sesion.exec(select(modelo).where(modelo.evaluacion_id == evaluacion.id)).all():
+            sesion.delete(fila)
+    sesion.flush()
+    sesion.delete(evaluacion)
+    sesion.flush()
+
+
+def resumen_contornos(evaluacion: Evaluacion) -> dict[str, list[dict[str, Any]]]:
+    """Contornos registrados: únicos (o antiguos sin lado) y bilaterales con su diferencia."""
+    unicos: list[dict[str, Any]] = []
+    bilaterales: list[dict[str, Any]] = []
+    for contorno in CONTORNOS_OPCIONALES:
+        campo, nombre = contorno["campo"], contorno["nombre"]
+        valor = getattr(evaluacion, campo, None)
+        if valor is not None:
+            unicos.append({"nombre": nombre, "valor": valor, "sin_lado": contorno["bilateral"]})
+        if not contorno["bilateral"]:
+            continue
+        izq = getattr(evaluacion, campo_lado(campo, "izq"), None)
+        der = getattr(evaluacion, campo_lado(campo, "der"), None)
+        if izq is None and der is None:
+            continue
+        diferencia = round(der - izq, 1) if izq is not None and der is not None else None
+        bilaterales.append({"nombre": nombre, "izq": izq, "der": der, "diferencia": diferencia})
+    return {"unicos": unicos, "bilaterales": bilaterales}
+
+
+def resumen_anamnesis(evaluacion: Evaluacion) -> list[dict[str, str]]:
+    """Solo los apartados de anamnesis que tienen contenido."""
+    filas = []
+    for campo in ANAMNESIS_CAMPOS:
+        texto = (getattr(evaluacion, campo["campo"], None) or "").strip()
+        if texto:
+            filas.append({"nombre": campo["nombre"], "texto": texto})
+    estado = evaluacion.tabaquismo or ""
+    if estado:
+        texto = TABAQUISMO.get(estado, estado)
+        ipa, clasificacion = calcular_ipa(evaluacion.cigarrillos_dia, evaluacion.anios_fumando)
+        if evaluacion.cigarrillos_dia is not None:
+            texto += f" · {evaluacion.cigarrillos_dia:g} cigarrillos/día"
+        if evaluacion.anios_fumando is not None:
+            texto += f" · {evaluacion.anios_fumando:g} años"
+        if ipa is not None:
+            texto += f" · IPA {ipa:.1f} paquetes/año: {clasificacion}"
+        filas.append({"nombre": "Tabaquismo", "texto": texto})
+    return filas
+
+
 def obtener_ficha(evaluacion_id: int, sesion: Session) -> Optional[dict[str, Any]]:
     evaluacion = sesion.get(Evaluacion, evaluacion_id)
     if evaluacion is None:
@@ -263,16 +387,36 @@ def historial(evaluado_id: int, sesion: Session) -> list[dict[str, Any]]:
 
 
 def buscar_evaluados(termino: str, sesion: Session, limite: int = 30) -> list[Evaluado]:
-    consulta = select(Evaluado).order_by(Evaluado.fecha_registro.desc())
-    evaluados = sesion.exec(consulta).all()
-    if not termino:
+    """Busca por nombre (sin importar acentos ni orden) o por RUT con o sin puntos."""
+    evaluados = sesion.exec(select(Evaluado).order_by(Evaluado.fecha_registro.desc())).all()
+    palabras = normalizar_texto(termino).split()
+    if not palabras:
         return evaluados[:limite]
-    buscado = termino.lower().strip()
+
+    def compacto(texto: str) -> str:
+        return re.sub(r"[.\-\s]", "", texto).casefold()
+
+    codigo = compacto(termino)
     filtrados = [
         e for e in evaluados
-        if buscado in e.nombre_completo.lower() or buscado in e.rut_id.lower()
+        if all(p in normalizar_texto(e.nombre_completo) for p in palabras)
+        or (codigo and codigo in compacto(e.rut_id))
     ]
     return filtrados[:limite]
+
+
+def resumen_controles(evaluados: list[Evaluado], sesion: Session) -> dict[int, dict[str, Any]]:
+    """Cantidad de controles y fecha del último, por evaluado."""
+    ids = [e.id for e in evaluados]
+    filas = sesion.exec(
+        select(Evaluacion.evaluado_id, func.count(Evaluacion.id), func.max(Evaluacion.fecha_evaluacion))
+        .where(Evaluacion.evaluado_id.in_(ids))
+        .group_by(Evaluacion.evaluado_id)
+    ).all()
+    resumen = {i: {"controles": 0, "ultimo": None} for i in ids}
+    for evaluado_id, total, ultimo in filas:
+        resumen[evaluado_id] = {"controles": total, "ultimo": ultimo.strftime("%d-%m-%Y")}
+    return resumen
 
 
 def resumen_panel(sesion: Session) -> dict[str, Any]:

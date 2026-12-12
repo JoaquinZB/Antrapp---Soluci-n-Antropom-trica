@@ -1,6 +1,14 @@
+from datetime import date
 from typing import Any, Mapping
 
-from .catalogos import RANGO_EDAD, RANGOS
+from .catalogos import (
+    CONTORNOS_OPCIONALES,
+    LADOS,
+    RANGO_EDAD,
+    RANGOS,
+    SITIOS_PLIEGUE,
+    campo_lado,
+)
 
 ETIQUETAS = {
     "peso_kg": "Peso (kg)",
@@ -8,12 +16,23 @@ ETIQUETAS = {
     "talla_m": "Talla (m)",
     "perimetro_cintura_cm": "Perímetro de cintura (cm)",
     "perimetro_cadera_cm": "Perímetro de cadera (cm)",
-    "perimetro_brazo_cm": "Perímetro de brazo (cm)",
     "fc_reposo": "Frecuencia cardíaca en reposo (lpm)",
     "pas_mmhg": "Presión sistólica PAS (mmHg)",
     "pad_mmhg": "Presión diastólica PAD (mmHg)",
     "pliegue_mm": "Pliegue",
+    "cigarrillos_dia": "Cigarrillos al día",
+    "anios_fumando": "Años fumando",
 }
+
+CAMPOS_CONTORNOS: list[str] = []
+for _c in CONTORNOS_OPCIONALES:
+    CAMPOS_CONTORNOS.append(_c["campo"])
+    ETIQUETAS[_c["campo"]] = f"Contorno de {_c['nombre'].lower()} (cm)"
+    if _c["bilateral"]:
+        for _lado, _nombre_lado in LADOS:
+            _campo = campo_lado(_c["campo"], _lado)
+            CAMPOS_CONTORNOS.append(_campo)
+            ETIQUETAS[_campo] = f"Contorno de {_c['nombre'].lower()}, lado {_nombre_lado.lower()} (cm)"
 
 
 def _alerta(campo: str, valor: Any, mensaje: str) -> dict:
@@ -54,7 +73,7 @@ def validar(datos: Mapping[str, Any], pliegues: Mapping[str, float]) -> list[dic
             continue
         _validar_numero_en_rango(campo, valor, minimo, maximo, alertas)
 
-    opcionales = ("perimetro_brazo_cm", "fc_reposo", "pas_mmhg", "pad_mmhg")
+    opcionales = (*CAMPOS_CONTORNOS, "fc_reposo", "pas_mmhg", "pad_mmhg", "cigarrillos_dia", "anios_fumando")
     for campo in opcionales:
         valor = datos.get(campo)
         if valor is None:
@@ -85,6 +104,9 @@ def validar(datos: Mapping[str, Any], pliegues: Mapping[str, float]) -> list[dic
         alertas.append(_alerta("estatura_cm", None, "Estatura (cm) es obligatoria."))
 
     for sitio, valor in pliegues.items():
+        if sitio not in SITIOS_PLIEGUE:
+            alertas.append(_alerta(f"pliegue.{sitio}", valor, "Se recibió un sitio de pliegue desconocido."))
+            continue
         minimo, maximo = RANGOS["pliegue_mm"]
         try:
             numero = float(valor)
@@ -106,7 +128,28 @@ def validar(datos: Mapping[str, Any], pliegues: Mapping[str, float]) -> list[dic
                 )
             )
 
+    nacimiento = datos.get("fecha_nacimiento")
+    evaluacion = datos.get("fecha_evaluacion") or date.today()
+    if evaluacion > date.today():
+        alertas.append(
+            _alerta("fecha_evaluacion", str(evaluacion), "La fecha de evaluación no puede ser futura.")
+        )
+    if nacimiento is not None and nacimiento > evaluacion:
+        alertas.append(
+            _alerta(
+                "fecha_nacimiento",
+                str(nacimiento),
+                "La fecha de nacimiento no puede ser posterior a la evaluación.",
+            )
+        )
+        return alertas
+
     edad = datos.get("edad")
+    anios_fumando = datos.get("anios_fumando")
+    if edad is not None and anios_fumando is not None and anios_fumando > edad:
+        alertas.append(
+            _alerta("anios_fumando", anios_fumando, "Los años fumando no pueden superar la edad.")
+        )
     if edad is not None:
         try:
             if not (RANGO_EDAD[0] <= int(edad) <= RANGO_EDAD[1]):
